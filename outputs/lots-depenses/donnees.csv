@@ -1,0 +1,42 @@
+﻿id_import;date;montant;categorie;emetteur;beneficiaire;description;pieces_jointes
+DEP-LOT-001;2026-11-02;20000;Carburant;;;Gazole, station Corridor;pieces/dep-lot-001.jpeg
+DEP-LOT-002;2026-11-05;67321;Assurance;;;Assurance auto Toyota AA3399HQ;pieces/dep-lot-002.jpeg
+DEP-LOT-003;2026-11-05;30000;Carburant;;;Gazole, station Sotraka;pieces/dep-lot-003.jpeg
+DEP-LOT-004;2026-11-06;50000;Carburant;;;Gazole, Yara Sogoniko;pieces/dep-lot-004.jpeg
+DEP-LOT-005;2026-11-09;10000;Carburant;;;Gazole, NDC Energies Golf;pieces/dep-lot-005.jpeg
+DEP-LOT-006;2026-11-10;20000;Carburant;;;Gazole, Colienergy Golf;pieces/dep-lot-006.jpeg
+DEP-LOT-007;2026-11-10;4000;Carburant;;;Essence, Colienergy Golf;pieces/dep-lot-007.jpeg
+DEP-LOT-008;2026-11-11;67000;Matériel;;;Boulons, tôle et disjoncteurs;pieces/dep-lot-008.jpeg
+DEP-LOT-009;2026-11-12;10000;Carburant;;;Gazole, NDC Kabala;pieces/dep-lot-009.jpeg
+DEP-LOT-010;2026-11-13;15000;Matériel;;;Pneu et chambre à air;pieces/dep-lot-010.jpeg
+DEP-LOT-011;2026-11-14;12000;Carburant;;;Carburant, Shell Kalaban-Coura;pieces/dep-lot-011.jpeg
+DEP-LOT-012;2026-11-15;80000;Carburant;;;Gazole, station Sotraka Kolokani;pieces/dep-lot-012.jpeg
+DEP-LOT-013;2026-11-15;5000;Carburant;;;Gazole, station Wassa;pieces/dep-lot-013.jpeg
+DEP-LOT-014;2026-11-15;37000;Carburant;;;Gazole, Seydou Bathily;pieces/dep-lot-014.jpeg
+DEP-LOT-015;2026-11-17;40000;Carburant;;;Gazole, Colienergy Golf;pieces/dep-lot-015.jpeg
+DEP-LOT-016;2026-11-17;13680;Carburant;;;Essence, Colienergy Golf;pieces/dep-lot-016.jpeg
+DEP-LOT-017;2026-11-18;6000;Matériel;;;Sac de ciment Cim Mali;pieces/dep-lot-017.jpeg
+DEP-LOT-018;2026-11-19;3000;Transport;;;Billet car Niono-Ségou, place 28;pieces/dep-lot-018.jpeg
+DEP-LOT-019;2026-11-19;3000;Transport;;;Billet car Niono-Ségou, place 30;pieces/dep-lot-019.jpeg
+DEP-LOT-020;2026-11-19;3000;Transport;;;Billet car Niono-Ségou, place 29;pieces/dep-lot-020.jpeg
+DEP-LOT-021;2026-11-19;492000;Matériel;;;IPN, cornières et barbelé;pieces/dep-lot-021.jpeg
+DEP-LOT-022;2026-11-20;160000;Matériel;;;Barbelé américain;pieces/dep-lot-022.jpeg
+DEP-LOT-023;2026-11-20;10000;Carburant;;;Essence, Colienergy Golf;pieces/dep-lot-023.jpeg
+DEP-LOT-024;2026-11-20;20000;Carburant;;;Gazole, Yara Sogoniko;pieces/dep-lot-024.jpeg
+DEP-LOT-025;2026-11-20;395000;Matériel;;;Cornières et barbelé;pieces/dep-lot-025.jpeg
+DEP-LOT-026;2026-11-20;51000;Matériel;;;Grillage et brouette;pieces/dep-lot-026.jpeg
+DEP-LOT-027;2026-11-21;13000;Matériel;;;2 sacs de ciment;pieces/dep-lot-027.jpeg
+DEP-LOT-028;2026-11-21;47500;Matériel;;;Tuyaux et raccords;pieces/dep-lot-028.jpeg
+DEP-LOT-029;2026-11-21;9000;Matériel;;;Auto-atlas;pieces/dep-lot-029.jpeg
+DEP-LOT-030;2026-11-21;240000;Matériel;;;6 rouleaux de grillage;pieces/dep-lot-030.jpeg
+DEP-LOT-031;2026-11-22;18000;Carburant;;;Gazole, Malian Global Service;pieces/dep-lot-031.jpeg
+DEP-LOT-032;2026-11-22;10000;Matériel;;;Quincaillerie Sangare;pieces/dep-lot-032.jpeg
+DEP-LOT-033;2026-11-23;32000;Matériel;;;Tuyau, raccords et ciment;pieces/dep-lot-033.jpeg
+DEP-LOT-034;2026-11-23;13000;Matériel;;;2 sacs de ciment;pieces/dep-lot-034.jpeg
+DEP-LOT-035;2026-11-24;13000;Transport;;;Billet car Mopti-Bamako;pieces/dep-lot-035.jpeg
+DEP-LOT-036;2026-11-25;18000;Matériel;;;3 sacs de ciment;pieces/dep-lot-036.jpeg
+DEP-LOT-037;2026-11-27;20000;Carburant;;;Gazole, station BCF Ségou;pieces/dep-lot-037.jpeg
+DEP-LOT-038;2026-11-28;10000;Carburant;;;Gazole, station Somayaf;pieces/dep-lot-038.jpeg
+DEP-LOT-039;2026-11-28;67428;Assurance;;;Assurance auto Toyota R8089MD;pieces/dep-lot-039-1.jpeg|pieces/dep-lot-039-2.jpeg
+DEP-LOT-040;2026-11-28;506250;Matériel;;;Cornières, IPN et barbelé;pieces/dep-lot-040.jpeg
+DEP-LOT-041;2026-11-29;42000;Carburant;;;Gazole, station Yara;pieces/dep-lot-041.jpeg

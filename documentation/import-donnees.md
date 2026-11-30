@@ -34,8 +34,8 @@ Ordre conseillé : **clients → prestataires → sites → équipements → pre
 | Sites | `id_import`, `code`, `titre` | `description`, `client_code`, `latitude`, `longitude` |
 | Prestataires | `id_import`, `prenom`, `nom`, `email`, `telephone` | `adresse` |
 | Prestations | `id_import`, `prestataire_email`, `description`, `montant`, `date` | `site_code`, `statut_travail` |
-| Dépenses | `id_import`, `date`, `montant`, `categorie`, `emetteur`, `beneficiaire` | `description`, `client_code`, `site_code`, `pieces_jointes` |
-| Revenus | `id_import`, `date`, `montant`, `categorie`, `emetteur`, `beneficiaire` | `description`, `client_code`, `site_code`, `statut`, `pieces_jointes` |
+| Dépenses | `id_import`, `date`, `montant`, `categorie` | `emetteur`, `beneficiaire`, `description`, `client_code`, `site_code`, `pieces_jointes` |
+| Revenus | `id_import`, `date`, `montant`, `categorie` | `emetteur`, `beneficiaire`, `description`, `client_code`, `site_code`, `statut`, `pieces_jointes` |
 | Équipements | `id_import`, `titre` | `description`, `unite`, `client_code` |
 
 ### Clients, sites et prestataires
@@ -52,7 +52,7 @@ Les emails des prestataires doivent être valides et ne pas déjà exister. Les 
 
 ### Dépenses et revenus
 
-La catégorie est un texte libre non vide, limité à 100 caractères. Utilisez les libellés habituels du logiciel pour conserver des regroupements cohérents.
+La catégorie est un texte libre non vide, limité à 100 caractères. Utilisez les libellés habituels du logiciel pour conserver des regroupements cohérents. `emetteur` et `beneficiaire` peuvent rester vides, comme dans la saisie d’une dépense.
 
 Les dépenses sont enregistrées avec le statut `completed`, conformément à la saisie normale. Pour les revenus, `statut` accepte `pending` (par défaut), `completed` ou `cancelled`.
 
@@ -111,7 +111,7 @@ php bin/console doctrine:migrations:migrate --no-interaction
 
 Le déploiement Docker habituel applique les migrations au démarrage lorsque `RUN_MIGRATIONS=true`. Aucun nouveau droit n’est nécessaire : les imports réutilisent les droits de création et d’ajout de documents existants.
 
-La configuration Docker fournie autorise 20 Mo de fichier et 25 Mo de requête multipart. Pour une installation différente, adaptez les limites nginx/PHP en conséquence. L’application renvoie un message si le fichier dépasse ses limites ou si le serveur refuse l’envoi.
+La configuration Docker fournie autorise 20 Mo de fichier, 25 Mo de requête multipart et 512 Mo de mémoire PHP. Pour une installation différente, adaptez les limites nginx/PHP en conséquence. L’application renvoie un message si le fichier dépasse ses limites ou si le serveur refuse l’envoi.
 
 - `GET /api/data-import/formats` : formats autorisés pour l’utilisateur.
 - `GET /api/data-import/{type}/template` : modèle CSV vierge.

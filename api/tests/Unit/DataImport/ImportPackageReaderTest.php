@@ -47,6 +47,19 @@ final class ImportPackageReaderTest extends TestCase
         (new ImportPackageReader())->read($this->archive(['donnees.csv' => 'a', 'pieces/photo.jpg' => '<?php echo 1;']));
     }
 
+    public function testReadsManyAttachmentsWithoutRetainingLargeBuffers(): void
+    {
+        $entries = ['donnees.csv' => 'id_import;date'];
+        for ($i = 1; $i <= 40; ++$i) {
+            $entries['pieces/recu-'.$i.'.txt'] = 'recu '.$i;
+        }
+        $before = memory_get_usage(true);
+        $package = (new ImportPackageReader())->read($this->archive($entries));
+        $after = memory_get_usage(true);
+        self::assertCount(40, $package['files']);
+        self::assertLessThan(20 * 1024 * 1024, $after - $before);
+    }
+
     public function testRejectsExpandedOversizeFile(): void
     {
         $this->expectException(\InvalidArgumentException::class);

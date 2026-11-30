@@ -50,7 +50,8 @@ final class ImportPackageReader
                 if ($name !== 'donnees.csv' && !str_starts_with($name, 'pieces/')) {
                     throw new \InvalidArgumentException('Le ZIP doit contenir donnees.csv à la racine et les justificatifs dans pieces/.');
                 }
-                $content = $zip->getFromIndex($i, self::MAX_FILE + 1);
+                // Do not pass a read length: PHP allocates that many bytes per entry and keeps them.
+                $content = $zip->getFromIndex($i);
                 if ($content === false || strlen($content) !== $entry['size']) {
                     throw new \InvalidArgumentException('Fichier ZIP illisible ou chiffré : '.$name);
                 }
