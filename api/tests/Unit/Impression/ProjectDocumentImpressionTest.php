@@ -4,7 +4,9 @@ namespace App\Tests\Unit\Impression;
 
 use App\Client\Domain\Entity\Client;
 use App\Client\Domain\Repository\ClientRepositoryInterface;
+use App\Configuration\Application\Service\AgenceCachetUploadService;
 use App\Configuration\Application\Service\AgenceLogoUploadService;
+use App\Impression\Application\Service\StampDigitizer;
 use App\Configuration\Domain\Entity\Setting;
 use App\Configuration\Domain\Enum\TypeValeur;
 use App\Configuration\Domain\Repository\HistoriqueSettingRepositoryInterface;
@@ -53,12 +55,19 @@ final class ProjectDocumentImpressionTest extends TestCase
         rmdir($this->temporaryRoot);
     }
 
-    private function service(int $count = 2, bool $long = false, ?string $logoUrl = '/uploads/client-logos/00000000-0000-0000-0000-000000000000-00000000000000000000000000000000.png', ?string $object = null): ProjectDocumentImpressionService
+    private function service(int $count = 2, bool $long = false, ?string $logoUrl = '/uploads/client-logos/00000000-0000-0000-0000-000000000000-00000000000000000000000000000000.png', ?string $object = null, bool $companySeal = false): ProjectDocumentImpressionService
     {
-        $values = ['AGENCE_NOM' => 'Entreprise test', 'AGENCE_ADRESSE' => 'Adresse ENT', 'AGENCE_NINA' => 'NINA-TEST', 'AGENCE_LOGO_URL' => 'data:image/png;base64,'.self::PNG, 'IMPRESSION_INVOICE_TEMPLATE' => 'modern'];
+        $values = ['AGENCE_NOM' => 'Entreprise test', 'AGENCE_ADRESSE' => 'Adresse ENT', 'AGENCE_NINA' => 'NINA-TEST', 'AGENCE_LOGO_URL' => 'data:image/png;base64,'.self::PNG, 'AGENCE_CACHET_URL' => 'data:image/png;base64,'.self::PNG, 'IMPRESSION_INVOICE_TEMPLATE' => 'modern'];
         $settings = $this->createMock(SettingRepositoryInterface::class);
         $settings->method('findByCle')->willReturnCallback(static fn ($key) => isset($values[$key]) ? new Setting($key, $values[$key], TypeValeur::STRING) : null);
-        $support = new ImpressionDocumentSupport($settings, new AgenceLogoUploadService($settings, $this->createMock(HistoriqueSettingRepositoryInterface::class), $this->createMock(DomainEventDispatcherInterface::class), $this->createMock(ValidatorInterface::class), dirname(__DIR__, 3)));
+        $history = $this->createMock(HistoriqueSettingRepositoryInterface::class);
+        $events = $this->createMock(DomainEventDispatcherInterface::class);
+        $validator = $this->createMock(ValidatorInterface::class);
+        $support = new ImpressionDocumentSupport(
+            $settings,
+            new AgenceLogoUploadService($settings, $history, $events, $validator, dirname(__DIR__, 3)),
+            new AgenceCachetUploadService($settings, $history, $events, $validator, new StampDigitizer(), dirname(__DIR__, 3)),
+        );
         $client = new Client('CLI1', 'Client test');
         $client->setLogoUrl($logoUrl);
         $project = new Project('PRJ1', 'Projet test', $client->getId());
@@ -67,6 +76,7 @@ final class ProjectDocumentImpressionTest extends TestCase
             $lines[] = ['description' => 'ARTICLE'.sprintf('%03d', $i).($long && $i === 1 ? ' '.str_repeat('Longue description ', 100).'FIN_DESCRIPTION' : ''), 'quantity' => 2.5];
         }
         $document = new ProjectDocument($project->getId(), ProjectDocumentType::DELIVERY_NOTE, 'BC-MANUEL-42', new \DateTimeImmutable('2026-11-20'), $client->getId(), $lines, $object);
+        $document->setCompanySeal($companySeal);
         $this->id = (string) $document->getId();
         $this->projectId = (string) $project->getId();
         $documents = $this->createMock(ProjectDocumentRepositoryInterface::class);
@@ -136,6 +146,7 @@ final class ProjectDocumentImpressionTest extends TestCase
                 self::assertSame(2, $signatures->length);
                 self::assertStringContainsString('Client test', $signatures->item(0)->textContent);
                 self::assertStringContainsString($template === 'classic' ? 'ENT' : 'Entreprise test', $signatures->item(1)->textContent);
+                self::assertSame(0, $xpath->query('//img[contains(@class,"company-seal")]')->length);
                 self::assertSame(2, $xpath->query('//img[starts-with(@src,"data:image/png;base64,")]')->length);
         self::assertSame('data:image/png;base64,'.self::PNG, $this->lastContext['data']['clientLogo']);
         if ($template === 'classic') {
@@ -150,6 +161,22 @@ final class ProjectDocumentImpressionTest extends TestCase
             self::assertStringContainsString('beforeprint', $html);
             self::assertStringContainsString('Signature et cachet entreprise', $text);
         }
+    }
+
+    #[DataProvider('templates')]
+    public function testCompanySealIsPlacedOnTheCompanySignatureOnly(string $template): void
+    {
+        $service = $this->service(companySeal: true);
+        $html = $service->render($this->projectId, $this->id, template: $template, disposition: 'attachment')->getContent();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($dom);
+        $table = $template === 'classic' ? 'delivery-space' : 'delivery-signatures';
+        $cells = $xpath->query('//table[contains(@class,"'.$table.'")]//td');
+        self::assertSame(0, $xpath->query('.//img[contains(@class,"company-seal")]', $cells->item(0))->length);
+        self::assertSame(1, $xpath->query('.//img[contains(@class,"company-seal")]', $cells->item(1))->length);
+        self::assertSame(1, substr_count($html, 'class="company-seal"'));
+        self::assertStringContainsString('mix-blend-mode: multiply', $html);
     }
 
     #[DataProvider('templates')]

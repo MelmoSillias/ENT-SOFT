@@ -12,6 +12,7 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import DatePicker from 'primevue/datepicker'
+import ToggleSwitch from 'primevue/toggleswitch'
 import TieredMenu from 'primevue/tieredmenu'
 import { useConfirm } from 'primevue/useconfirm'
 import AppFieldError from '@/domains/shared/components/AppFieldError.vue'
@@ -62,7 +63,7 @@ const actionItems = ref([])
 const printTarget = ref(null)
 let uid = 0
 const emptyLine = () => ({ _key: ++uid, description: '', quantity: 1, observation: 'RAS' })
-const emptyForm = () => ({ type: null, projectId: projectId.value, number: '', object: '', clientId: props.project?.clientId ?? null, date: new Date(), lines: [emptyLine()] })
+const emptyForm = () => ({ type: null, projectId: projectId.value, number: '', object: '', clientId: props.project?.clientId ?? null, date: new Date(), companySeal: true, lines: [emptyLine()] })
 const form = ref(emptyForm())
 const printOptions = computed(() => ['classic', 'modern'].map((template) => ({
   label: template === 'classic' ? 'Modèle classique' : 'Modèle moderne',
@@ -126,7 +127,7 @@ function openForm(item = null) {
   editingId.value = item?.id ?? null
   errors.value = {}
   form.value = item ? {
-    type: item.type, projectId: item.projectId ?? null, number: item.number, object: item.object ?? '', clientId: item.clientId,
+    type: item.type, projectId: item.projectId ?? null, number: item.number, object: item.object ?? '', clientId: item.clientId, companySeal: item.companySeal === true,
     date: new Date(`${item.date}T00:00:00`),
     lines: item.lines.map((line) => ({ ...line, _key: ++uid })),
   } : emptyForm()
@@ -160,6 +161,7 @@ async function save() {
       projectId: scopeId ?? form.value.projectId ?? null,
       date: toApiDate(form.value.date),
       object: form.value.object.trim() || null,
+      companySeal: form.value.type === 'delivery_note' && form.value.companySeal === true,
       lines: form.value.lines.map(({ description, quantity, observation }) => ({ description: description.trim(), quantity, observation: observation.trim() || 'RAS' })),
     }
     const document = editingId.value
@@ -252,6 +254,7 @@ function printSelected(template, pdf) {
       <Column header="Type"><template #body="{ data }">{{ documentTypes.find((type) => type.value === data.type)?.label || data.type }}</template></Column>
       <Column field="date" header="Date" sortable><template #body="{ data }">{{ formatDateFr(data.date) }}</template></Column>
       <Column field="clientTitle" header="Client" sortable />
+      <Column header="Cachet" style="width: 7rem"><template #body="{ data }">{{ data.companySeal ? 'Posé' : 'Non' }}</template></Column>
       <Column v-if="!project" field="projectId" header="Projet" sortable><template #body="{ data }">{{ projectLabel(data.projectId) }}</template></Column>
       <Column header="Lignes" style="width: 6rem"><template #body="{ data }">{{ data.lines.length }}</template></Column>
       <Column v-if="canPrint || canUpdate || canDelete" header="Actions" style="width: 5rem"><template #body="{ data }">
@@ -303,6 +306,13 @@ function printSelected(template, pdf) {
               <label for="delivery-object">Objet (facultatif)</label>
               <InputText id="delivery-object" v-model="form.object" :maxlength="500" placeholder="Objet du bon de livraison" fluid />
             </div>
+            <div class="field field--wide seal-field">
+              <div class="seal-field__label">
+                <ToggleSwitch v-model="form.companySeal" input-id="delivery-seal" />
+                <label for="delivery-seal">Poser la signature et le cachet</label>
+              </div>
+              <small>À l’impression, ils sont posés dans l’espace signature de l’entreprise, sur le trait.</small>
+            </div>
         </template>
           </div>
         </fieldset>
@@ -351,6 +361,7 @@ function printSelected(template, pdf) {
 .delivery-line { padding: 1rem; border: 1px solid var(--p-content-border-color); border-radius: .5rem; }
 .delivery-line-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(100px, .7fr) minmax(0, 1fr); gap: 1rem; margin-top: .5rem; }
 .field { display: flex; flex-direction: column; gap: .4rem; }
+.seal-field__label { display: flex; align-items: center; gap: .6rem; font-weight: 600; min-height: 44px; }
 @media (max-width: 640px) {
   .document-info-grid, .delivery-line-fields { grid-template-columns: 1fr; }
   .documents-filters > * { width: 100%; }

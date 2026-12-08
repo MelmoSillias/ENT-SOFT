@@ -39,6 +39,9 @@ class ProjectDocument
     #[ORM\Column(type: 'json')]
     private array $lines;
 
+    #[ORM\Column(name: 'company_seal', options: ['default' => false])]
+    private bool $companySeal = false;
+
     public function __construct(?Uuid $projectId, ProjectDocumentType $type, string $number, \DateTimeImmutable $date, Uuid $clientId, array $lines, ?string $object = null)
     {
         $this->initializeUuid();
@@ -96,4 +99,15 @@ class ProjectDocument
     public function getDate(): \DateTimeImmutable { return $this->date; }
     public function getClientId(): Uuid { return $this->clientId; }
     public function getLines(): array { return $this->lines; }
+
+    public function hasCompanySeal(): bool
+    {
+        return $this->companySeal;
+    }
+
+    public function setCompanySeal(bool $companySeal): void
+    {
+        $this->companySeal = $companySeal;
+        $this->touch();
+    }
 }

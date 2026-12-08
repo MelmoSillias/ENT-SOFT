@@ -117,6 +117,13 @@ function onProjectLabelInput() {
           </div>
           <AppFieldError :message="errors.vatEnabled" />
         </div>
+        <div class="field field--wide">
+          <div class="vat-toggle">
+            <ToggleSwitch v-model="form.companySeal" input-id="invoice-seal" />
+            <label for="invoice-seal">Poser la signature et le cachet</label>
+          </div>
+          <small class="field-hint">À l’impression, ils sont posés dans l’espace signature, sur le trait.</small>
+        </div>
         <div v-if="form.vatEnabled" class="field field--wide">
           <label for="invoice-vat-rate">Taux de TVA (%)</label>
           <InputNumber v-model="form.vatRate" input-id="invoice-vat-rate" :min="0" :max="100" :max-fraction-digits="2" :invalid="Boolean(errors.vatRate)" suffix=" %" fluid @input="form.vatRate = $event.value" />

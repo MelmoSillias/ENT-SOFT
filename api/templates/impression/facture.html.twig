@@ -161,6 +161,26 @@
         text-decoration: underline;
         margin-top: 6px;
     }
+    .inv-signature {
+        width: 68mm;
+        margin: 8mm 0 2mm auto;
+        text-align: center;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .inv-signature .company-seal {
+        display: block;
+        width: 62mm;
+        max-width: 100%;
+        height: auto;
+        margin: 0 0 -7mm auto;
+        mix-blend-mode: multiply;
+    }
+    .inv-signature-label {
+        border-top: 1px solid #000;
+        padding-top: 1.5mm;
+        font-size: 10.5pt;
+    }
 </style>
 {% include 'impression/_invoice_pagination_styles.html.twig' %}
 {% endblock %}
@@ -282,6 +302,13 @@
         {% endif %}
         {% include 'impression/_invoice_payment_terms.html.twig' %}
     </div>
+
+    {% if data.companySeal|default(false) %}
+        <div class="inv-signature">
+            {% if profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="">{% endif %}
+            <div class="inv-signature-label">Signature et cachet</div>
+        </div>
+    {% endif %}
 
     {% if profile.footer_text %}
         <div class="inv-footer-contact">{{ profile.footer_text }}</div>

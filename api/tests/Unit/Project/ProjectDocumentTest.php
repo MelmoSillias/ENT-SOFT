@@ -22,6 +22,7 @@ final class ProjectDocumentTest extends TestCase
             ['description' => 'Câble', 'quantity' => 1.25, 'observation' => ' '],
             ['description' => 'Switch', 'quantity' => 1, 'observation' => ' Vérifié '],
         ]);
+        self::assertFalse($document->hasCompanySeal());
         self::assertSame('BC-42', $document->getNumber());
         self::assertSame(['RAS', 'RAS', 'Vérifié'], array_column($document->getLines(), 'observation'));
         self::assertSame(1.25, $document->getLines()[1]['quantity']);
@@ -51,8 +52,10 @@ final class ProjectDocumentTest extends TestCase
             self::assertSame('Livraison du site', $document->getObject());
             self::assertSame('42', $document->getNumber());
         }
+        $document->setCompanySeal(true);
         $document->replace($document->getType(), $document->getNumber(), $document->getDate(), $document->getClientId(), $document->getLines(), ' ');
         self::assertNull($document->getObject());
+        self::assertTrue($document->hasCompanySeal());
     }
 
     public static function invalidValues(): iterable

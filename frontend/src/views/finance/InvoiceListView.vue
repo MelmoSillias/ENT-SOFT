@@ -123,7 +123,7 @@ function mapFormLines(lines) {
 }
 
 function emptyForm() {
-  return { date: new Date(), clientId: null, projectId: null, projectLabel: '', status: 'draft', vatEnabled: false, vatRate: 18, paymentTerms: [], lines: [emptyLine()] }
+  return { date: new Date(), clientId: null, projectId: null, projectLabel: '', status: 'draft', vatEnabled: false, vatRate: 18, paymentTerms: [], companySeal: true, lines: [emptyLine()] }
 }
 
 const form = ref(emptyForm())
@@ -267,6 +267,7 @@ function openEdit(item) {
     vatEnabled: item.vatEnabled ?? false,
     vatRate: item.vatRate ?? 18,
     paymentTerms: [...(item.paymentTerms ?? [])],
+    companySeal: item.companySeal === true,
     lines: mapFormLines(item.lines),
   }
   resetErrors()
@@ -284,6 +285,7 @@ function openDuplicate(item) {
     vatEnabled: item.vatEnabled ?? false,
     vatRate: item.vatRate ?? 18,
     paymentTerms: [...(item.paymentTerms ?? [])],
+    companySeal: item.companySeal === true,
     lines: mapFormLines(item.lines),
   }
   resetErrors()
@@ -397,6 +399,7 @@ const { pending: saving, run: saveItem } = useAsyncAction(async () => {
     vatEnabled: Boolean(form.value.vatEnabled),
     vatRate: form.value.vatRate == null ? 18 : Number(form.value.vatRate),
     paymentTerms: (form.value.paymentTerms ?? []).map((term) => term.trim()).filter(Boolean),
+    companySeal: form.value.companySeal === true,
     lines: (form.value.lines ?? [])
       .filter((l) => String(l.description || '').trim())
       .map((l) => ({
@@ -558,6 +561,10 @@ const printFormatItems = computed(() => [
                 <dd>{{ invoiceStatusLabel(item.status) }}</dd>
               </div>
               <div>
+                <dt>Signature</dt>
+                <dd>{{ item.companySeal ? 'Cachet posé' : 'Sans cachet' }}</dd>
+              </div>
+              <div>
                 <dt>Montant</dt>
                 <dd>{{ formatMontant(item.amount, DEVISE_APP) }}</dd>
               </div>
@@ -685,6 +692,10 @@ const printFormatItems = computed(() => [
               <div>
                 <dt>Statut</dt>
                 <dd>{{ invoiceStatusLabel(data.status) }}</dd>
+              </div>
+              <div>
+                <dt>Signature</dt>
+                <dd>{{ data.companySeal ? 'Cachet posé' : 'Sans cachet' }}</dd>
               </div>
               <div>
                 <dt>Montant</dt>

@@ -16,6 +16,8 @@ const props = defineProps({
 })
 
 const LOGO_KEY = 'AGENCE_LOGO_URL'
+const SEAL_KEY = 'AGENCE_CACHET_URL'
+const DEFAULT_SEAL_URL = '/uploads/seals/cachet-signature.png'
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const ACCEPTED_IMAGE_ACCEPT = ACCEPTED_IMAGE_TYPES.join(',')
 const MAX_LOGO_BYTES = 2 * 1024 * 1024
@@ -58,11 +60,18 @@ const error = ref(null)
 const success = ref(null)
 const logoError = ref(null)
 const logoInput = ref(null)
+const sealError = ref(null)
+const sealInput = ref(null)
 const printSettingsStore = usePrintSettingsStore()
 const agencyBrandStore = useAgencyBrandStore()
 
 const logoPreviewUrl = computed(() => {
   const url = String(form.value[LOGO_KEY] || '').trim()
+  return url || null
+})
+
+const sealPreviewUrl = computed(() => {
+  const url = String(form.value[SEAL_KEY] || '').trim()
   return url || null
 })
 
@@ -90,6 +99,7 @@ async function load() {
       map[item.cle] = item.valeur
     }
     form.value[LOGO_KEY] = map[LOGO_KEY] ?? ''
+    form.value[SEAL_KEY] = map[SEAL_KEY] ?? DEFAULT_SEAL_URL
     agencyBrandStore.setLogoUrl(form.value[LOGO_KEY])
     for (const key of KEYS) {
       if (key.type === 'boolean') {
@@ -185,6 +195,72 @@ function onLogoSelected(event) {
   uploadLogo(file)
 }
 
+const { pending: uploadingSeal, run: uploadSeal } = useAsyncAction(async (file) => {
+  sealError.value = null
+  success.value = null
+  const validationError = validateLogoFile(file)
+  if (validationError) {
+    sealError.value = validationError.replace('Le logo', 'Le cachet')
+    return
+  }
+
+  const body = new FormData()
+  body.append('file', file)
+
+  try {
+    const { data } = await api.post('/settings/agence-cachet', body, {
+      transformRequest: [
+        (payload, headers) => {
+          if (headers && typeof headers.delete === 'function') {
+            headers.delete('Content-Type')
+          } else if (headers) {
+            delete headers['Content-Type']
+          }
+          return payload
+        },
+      ],
+    })
+    form.value[SEAL_KEY] = data.valeur ?? ''
+    success.value = 'Signature et cachet mis à jour.'
+  } catch (e) {
+    sealError.value = e.response?.data?.error || 'Impossible d\'envoyer la signature et le cachet.'
+  } finally {
+    if (sealInput.value) {
+      sealInput.value.value = ''
+    }
+  }
+})
+
+const { pending: removingSeal, run: removeSeal } = useAsyncAction(async () => {
+  sealError.value = null
+  success.value = null
+  try {
+    const { data } = await api.delete('/settings/agence-cachet')
+    form.value[SEAL_KEY] = data.valeur ?? ''
+    success.value = 'Signature et cachet retirés des documents.'
+  } catch (e) {
+    sealError.value = e.response?.data?.error || 'Impossible de retirer la signature et le cachet.'
+  }
+})
+
+const { pending: restoringSeal, run: restoreSeal } = useAsyncAction(async () => {
+  sealError.value = null
+  success.value = null
+  try {
+    const { data } = await api.put('/settings/agence-cachet')
+    form.value[SEAL_KEY] = data.valeur ?? DEFAULT_SEAL_URL
+    success.value = 'Cachet numérisé restauré.'
+  } catch (e) {
+    sealError.value = e.response?.data?.error || 'Impossible de restaurer le cachet.'
+  }
+})
+
+function onSealSelected(event) {
+  const file = event.target?.files?.[0]
+  if (!file) return
+  uploadSeal(file)
+}
+
 onMounted(load)
 </script>
 
@@ -196,6 +272,7 @@ onMounted(load)
     </p>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <Message v-if="logoError" severity="error" :closable="false">{{ logoError }}</Message>
+    <Message v-if="sealError" severity="error" :closable="false">{{ sealError }}</Message>
     <Message v-if="success" severity="success" :closable="false">{{ success }}</Message>
 
     <div v-if="loading">Chargement…</div>
@@ -245,6 +322,64 @@ onMounted(load)
         </div>
         <small class="impression-settings__hint">
           Images uniquement (JPEG, PNG, WebP, GIF), 2 Mo max.
+        </small>
+      </div>
+
+      <div class="field logo-field">
+        <label for="agence-cachet-input">Signature et cachet</label>
+        <div class="logo-field__preview logo-field__preview--seal" aria-live="polite">
+          <img
+            v-if="sealPreviewUrl"
+            :src="sealPreviewUrl"
+            alt="Signature et cachet"
+            class="logo-field__image"
+          >
+          <span v-else class="logo-field__placeholder">Aucun cachet</span>
+        </div>
+        <div class="logo-field__actions">
+          <input
+            id="agence-cachet-input"
+            ref="sealInput"
+            type="file"
+            class="logo-field__input"
+            :accept="ACCEPTED_IMAGE_ACCEPT"
+            :disabled="!canEdit || uploadingSeal || removingSeal || restoringSeal"
+            @change="onSealSelected"
+          >
+          <Button
+            v-if="canEdit"
+            type="button"
+            label="Choisir un scan"
+            icon="pi pi-upload"
+            outlined
+            :loading="uploadingSeal"
+            :disabled="uploadingSeal || removingSeal || restoringSeal"
+            @click="sealInput?.click()"
+          />
+          <Button
+            v-if="canEdit && sealPreviewUrl"
+            type="button"
+            label="Retirer"
+            icon="pi pi-trash"
+            severity="danger"
+            text
+            :loading="removingSeal"
+            :disabled="uploadingSeal || removingSeal || restoringSeal"
+            @click="removeSeal"
+          />
+          <Button
+            v-if="canEdit && !sealPreviewUrl"
+            type="button"
+            label="Restaurer"
+            icon="pi pi-replay"
+            text
+            :loading="restoringSeal"
+            :disabled="uploadingSeal || removingSeal || restoringSeal"
+            @click="restoreSeal"
+          />
+        </div>
+        <small class="impression-settings__hint">
+          Scan sur fond clair. Le papier est retiré, puis le cachet est posé dans l’espace signature des factures et des bons de livraison lorsque l’option du document est activée.
         </small>
       </div>
 
@@ -327,6 +462,11 @@ onMounted(load)
   border-radius: 0.5rem;
   background: var(--p-content-background, #fff);
   overflow: hidden;
+}
+
+.logo-field__preview--seal {
+  width: 14rem;
+  background: #f1f5f9;
 }
 
 .logo-field__image {

@@ -3,7 +3,9 @@
 namespace App\Tests\Unit\Impression;
 
 use App\Client\Domain\Repository\ClientRepositoryInterface;
+use App\Configuration\Application\Service\AgenceCachetUploadService;
 use App\Configuration\Application\Service\AgenceLogoUploadService;
+use App\Impression\Application\Service\StampDigitizer;
 use App\Configuration\Domain\Entity\Setting;
 use App\Configuration\Domain\Enum\TypeValeur;
 use App\Configuration\Domain\Repository\HistoriqueSettingRepositoryInterface;
@@ -36,15 +38,17 @@ final class InvoiceImpressionTest extends TestCase
     private string $lastHtml = '';
     private ImpressionDocumentSupport $support;
 
-    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = []): InvoiceImpressionService
+    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = [], bool $companySeal = false): InvoiceImpressionService
     {
+        $seal = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
         $values = [
             'AGENCE_NOM' => 'Agence personnalisée', 'AGENCE_ADRESSE' => 'Adresse personnalisée',
             'AGENCE_VILLE' => 'Ville test', 'AGENCE_PAYEE' => 'Bénéficiaire test',
             'AGENCE_NINA' => 'NINA-TEST', 'AGENCE_NIF_FISCAL' => 'NIF-TEST',
             'IMPRESSION_MARGIN_MM' => '10', 'IMPRESSION_FOOTER_TEXT' => 'Contact personnalisé',
             'IMPRESSION_SHOW_LOGO' => 'true',
-            'AGENCE_LOGO_URL' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',
+            'AGENCE_LOGO_URL' => $seal,
+            'AGENCE_CACHET_URL' => $seal,
         ];
         if ($template !== null) {
             $values['IMPRESSION_INVOICE_TEMPLATE'] = $template;
@@ -56,10 +60,16 @@ final class InvoiceImpressionTest extends TestCase
             $this->createMock(DomainEventDispatcherInterface::class),
             $this->createMock(ValidatorInterface::class), dirname(__DIR__, 3),
         );
-        $this->support = new ImpressionDocumentSupport($settings, $logo);
+        $cachet = new AgenceCachetUploadService(
+            $settings, $this->createMock(HistoriqueSettingRepositoryInterface::class),
+            $this->createMock(DomainEventDispatcherInterface::class),
+            $this->createMock(ValidatorInterface::class), new StampDigitizer(), dirname(__DIR__, 3),
+        );
+        $this->support = new ImpressionDocumentSupport($settings, $logo, $cachet);
         $invoice = new Invoice('TEST-42', 'TEST42/11-2026', new \DateTimeImmutable('2026-11-18'), $count * 500, Uuid::v4());
         $invoice->setVat($vat, 18);
         $invoice->setPaymentTerms($paymentTerms);
+        $invoice->setCompanySeal($companySeal);
         $this->id = (string) $invoice->getId();
         $invoices = $this->createMock(InvoiceRepositoryInterface::class);
         $invoices->method('findById')->willReturn($invoice);
@@ -116,11 +126,39 @@ final class InvoiceImpressionTest extends TestCase
         self::assertStringNotContainsString('5 136 000', $html);
         self::assertStringContainsString('table-header-group', $html);
         self::assertStringContainsString('page-break-inside: avoid', $html);
+        self::assertStringNotContainsString('class="company-seal"', $html);
         if ($template === 'modern') {
             self::assertStringContainsString('Logo Agence personnalisée', $html);
             self::assertStringContainsString('Signature et cachet', $html);
             self::assertStringContainsString('beforeprint', $html);
+        } else {
+            self::assertStringNotContainsString('Signature et cachet', $html);
         }
+    }
+
+    #[DataProvider('models')]
+    public function testCompanySealSitsAcrossTheSignatureLine(string $template, bool $vat): void
+    {
+        $service = $this->service($template, $vat, companySeal: true);
+        $html = $service->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment')->getContent();
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            self::assertTrue($document->loadHTML('<?xml encoding="UTF-8">'.$html));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        $query = $template === 'modern'
+            ? '//div[contains(@class,"invoice-signature")]//img[contains(@class,"company-seal")]'
+            : '//div[contains(@class,"inv-signature")]//img[contains(@class,"company-seal")]';
+        self::assertSame(1, $xpath->query($query)->length);
+        self::assertSame(1, substr_count($html, 'class="company-seal"'));
+        self::assertStringContainsString('mix-blend-mode: multiply', $html);
+        self::assertStringContainsString('Signature et cachet', $html);
+        $pdf = $service->renderInvoice($this->id, 'pdf', 'a4', 'portrait', 'attachment');
+        self::assertStringStartsWith('%PDF-', $pdf->getContent());
     }
 
     private function modernDesignDom(string $page = 'a4', string $orientation = 'portrait'): \DOMXPath

@@ -111,6 +111,12 @@ final class ProjectDocumentService
             $document->replace($type, $number, $date, $clientId, $data['lines'], $object);
             $document->assignProject($projectId);
         }
+        if (array_key_exists('companySeal', $data)) {
+            if (!is_bool($data['companySeal'])) {
+                throw new \InvalidArgumentException('La pose de la signature et du cachet doit être un booléen.');
+            }
+            $document->setCompanySeal($data['companySeal']);
+        }
         $this->documents->save($document);
 
         return $this->toArray($document);
@@ -133,6 +139,7 @@ final class ProjectDocumentService
             'clientId' => $document->getClientId()->toRfc4122(),
             'clientTitle' => $this->clients->findById($document->getClientId())?->getTitle() ?? '—',
             'lines' => $document->getLines(),
+            'companySeal' => $document->hasCompanySeal(),
         ];
     }
 

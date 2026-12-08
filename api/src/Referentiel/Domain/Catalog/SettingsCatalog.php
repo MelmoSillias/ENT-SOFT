@@ -22,6 +22,7 @@ final class SettingsCatalog
             ['cle' => 'AGENCE_EMAIL', 'valeur' => 'Ouattarahamidou@gmail.com', 'type' => TypeValeur::STRING, 'description' => 'Email de l\'entreprise'],
             ['cle' => 'AGENCE_SITE_WEB', 'valeur' => '', 'type' => TypeValeur::STRING, 'description' => 'Site web de l\'entreprise'],
             ['cle' => 'AGENCE_LOGO_URL', 'valeur' => '', 'type' => TypeValeur::STRING, 'description' => 'Chemin/URL du logo affiché sur les documents'],
+            ['cle' => 'AGENCE_CACHET_URL', 'valeur' => '/uploads/seals/cachet-signature.png', 'type' => TypeValeur::STRING, 'description' => 'Signature et cachet numérisés, posés dans l’espace signature'],
             ['cle' => 'AGENCE_NINA', 'valeur' => '42509195397048P', 'type' => TypeValeur::STRING, 'description' => 'N° Matricule National Nina'],
             ['cle' => 'AGENCE_NIF_FISCAL', 'valeur' => '085157253V', 'type' => TypeValeur::STRING, 'description' => 'N° Fiscal'],
             ['cle' => 'AGENCE_PAYEE', 'valeur' => 'Mr Hamidou OUTTARA', 'type' => TypeValeur::STRING, 'description' => 'Bénéficiaire des paiements (factures)'],
