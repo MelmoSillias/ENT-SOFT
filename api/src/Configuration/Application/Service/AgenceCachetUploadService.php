@@ -19,6 +19,7 @@ final class AgenceCachetUploadService
     public const SETTING_KEY = 'AGENCE_CACHET_URL';
     public const PUBLIC_PATH_PREFIX = '/uploads/seals/';
     public const DEFAULT_PUBLIC_PATH = '/uploads/seals/cachet-signature.png';
+    public const BUNDLED_RELATIVE_PATH = 'assets/impression/cachet-signature.png';
     private const RELATIVE_DIR = 'public/uploads/seals';
     private const UPLOAD_FILENAME = 'agence-cachet.png';
     private const MAX_SIZE = '2M';
@@ -77,19 +78,18 @@ final class AgenceCachetUploadService
     public function resolveForDocuments(?string $value): ?string
     {
         $value = trim((string) $value);
-        if ($value === '' || $value === 'none') {
-            return null;
-        }
         if (preg_match('#\Adata:image/(png|jpeg|gif|webp);base64,#', $value) === 1) {
             return $value;
         }
 
-        $embedded = $this->embedPublicPath($value);
-        if ($embedded !== null || $value === self::DEFAULT_PUBLIC_PATH) {
-            return $embedded;
+        if ($value !== '' && $value !== 'none' && $value !== 'builtin' && $value !== self::DEFAULT_PUBLIC_PATH) {
+            $custom = $this->embedPublicPath($value);
+            if ($custom !== null) {
+                return $custom;
+            }
         }
 
-        return $this->embedPublicPath(self::DEFAULT_PUBLIC_PATH);
+        return $this->embedAbsolute($this->projectDir.\DIRECTORY_SEPARATOR.str_replace('/', \DIRECTORY_SEPARATOR, self::BUNDLED_RELATIVE_PATH));
     }
 
     private function embedPublicPath(string $value): ?string
@@ -101,10 +101,15 @@ final class AgenceCachetUploadService
 
         $relative = ltrim($path, '/');
         $absolute = $this->projectDir.\DIRECTORY_SEPARATOR.'public'.\DIRECTORY_SEPARATOR.str_replace('/', \DIRECTORY_SEPARATOR, $relative);
+
+        return $this->embedAbsolute($absolute);
+    }
+
+    private function embedAbsolute(string $absolute): ?string
+    {
         if (!is_file($absolute)) {
             return null;
         }
-
         $binary = file_get_contents($absolute);
         if (!is_string($binary) || $binary === '') {
             return null;

@@ -13,7 +13,7 @@
     .delivery-signatures { width: 100%; border-collapse: collapse; margin-top: 55px; page-break-inside: avoid; break-inside: avoid; color: #244465; }
     .delivery-signatures td { width: 50%; text-align: center; padding: 15px 10px 55px; border-top: 1px solid #a8b9bf; vertical-align: top; }
     .delivery-signatures td.is-sealed { padding-bottom: 4px; }
-    .delivery-signatures .company-seal { display: block; width: 52mm; max-width: 100%; height: auto; margin: 3mm auto 0; }
+    .delivery-signatures .company-seal { display: block; width: 52mm; height: 34mm; margin: 3mm auto 0; }
 </style>
 {% endblock %}
 {% block content %}
@@ -31,7 +31,7 @@
         <thead>{% if data.object %}<tr><th colspan="3" class="delivery-object">{{ data.object }}</th></tr>{% endif %}<tr><th class="description">ITEM</th><th class="quantity">Quantité</th><th class="observation">Observation</th></tr></thead>
         <tbody>{% for line in data.lines %}<tr><td class="description">{{ line.description }}</td><td class="quantity">{{ line.quantity }}</td><td class="observation">{{ line.observation }}</td></tr>{% endfor %}</tbody>
     </table>
-    <table class="delivery-signatures"><tr><td>Signature et cachet client<br>{{ data.clientTitle }}</td><td{% if data.companySeal|default(false) %} class="is-sealed"{% endif %}>Signature et cachet entreprise<br>{{ profile.shop_name }}{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="200">{% endif %}</td></tr></table>
+    <table class="delivery-signatures"><tr><td>Signature et cachet client<br>{{ data.clientTitle }}</td><td{% if data.companySeal|default(false) %} class="is-sealed"{% endif %}>Signature et cachet entreprise<br>{{ profile.shop_name }}{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="200" height="131">{% endif %}</td></tr></table>
 </div>
 <footer id="invoice-footer" class="invoice-footer"><div class="footer-company">
     <strong>{{ profile.shop_name }}</strong>

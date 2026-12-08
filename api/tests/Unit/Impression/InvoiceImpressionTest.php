@@ -116,7 +116,7 @@ final class InvoiceImpressionTest extends TestCase
     public function testHtmlUsesConfiguredIdentityAndDtoTotals(string $template, bool $vat): void
     {
         $service = $this->service($template, $vat);
-        $response = $service->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment');
+        $response = $service->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment', false);
         $html = $response->getContent();
         self::assertStringContainsString('Agence personnalisée', $html);
         self::assertStringContainsString('NINA-TEST', $html);
@@ -175,8 +175,8 @@ final class InvoiceImpressionTest extends TestCase
             self::assertStringNotContainsString('class="company-seal"', $without);
         }
         $draft = $this->service('classic');
-        self::assertStringNotContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment')->getContent());
-        self::assertStringContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment', true)->getContent());
+        self::assertStringContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment')->getContent());
+        self::assertStringNotContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment', false)->getContent());
     }
 
     private function modernDesignDom(string $page = 'a4', string $orientation = 'portrait'): \DOMXPath

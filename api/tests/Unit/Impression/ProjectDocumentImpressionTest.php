@@ -129,7 +129,7 @@ final class ProjectDocumentImpressionTest extends TestCase
     public function testHtmlUsesLogosManualNumberAndNoFinancialValues(string $template): void
     {
         $service = $this->service();
-        $response = $service->render($this->projectId, $this->id, template: $template, disposition: 'attachment');
+        $response = $service->render($this->projectId, $this->id, template: $template, disposition: 'attachment', withSeal: false);
         self::assertSame('text/html; charset=UTF-8', $response->headers->get('Content-Type'));
         $html = $response->getContent();
         $dom = new \DOMDocument();
@@ -194,7 +194,7 @@ final class ProjectDocumentImpressionTest extends TestCase
     {
         foreach ([null, '/uploads/documents/logo.png', 'https://example.com/logo.png', '/uploads/client-logos/../../logo.png'] as $logoUrl) {
             $service = $this->service(logoUrl: $logoUrl);
-            $response = $service->render($this->projectId, $this->id, template: $template);
+            $response = $service->render($this->projectId, $this->id, template: $template, withSeal: false);
             self::assertNull($this->lastContext['data']['clientLogo']);
             self::assertSame(1, substr_count($response->getContent(), 'src="data:image/png;base64,'));
         }
@@ -220,7 +220,7 @@ final class ProjectDocumentImpressionTest extends TestCase
     public function testPdfIsGeneratedAndRetainsAllRowsAcrossPages(string $template, int $count, bool $long): void
     {
         $service = $this->service($count, $long);
-        $response = $service->render($this->projectId, $this->id, 'pdf', 'a4', 'portrait', 'attachment', $template);
+        $response = $service->render($this->projectId, $this->id, 'pdf', 'a4', 'portrait', 'attachment', $template, false);
         self::assertSame('application/pdf', $response->headers->get('Content-Type'));
         self::assertStringStartsWith('%PDF-', $response->getContent());
         self::assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));

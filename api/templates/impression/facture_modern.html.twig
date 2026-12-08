@@ -62,8 +62,9 @@
     .invoice-payment-term { margin: 0 0 6px; overflow-wrap: break-word; word-wrap: break-word; }
     .invoice-signature { display: flex; justify-content: flex-end; margin: 43px 0 20px; break-inside: avoid; page-break-inside: avoid; }
     .invoice-signature .sig { text-align: center; min-width: 190px; border-top: 1px solid #a8b9bf; padding: 9px; color: #244465; font-size: 12px; }
-    .invoice-signature .sig.is-sealed { border-top: 0; padding: 0 0 9px; min-width: 62mm; }
-    .invoice-signature .company-seal { display: block; width: 58mm; max-width: 100%; height: auto; margin: 0 0 1mm auto; }
+    .invoice-signature.has-seal { min-height: 52mm; text-align: right; }
+    .invoice-signature .sig.is-sealed { border-top: 0; padding: 0; min-width: 62mm; }
+    .invoice-signature .company-seal { display: inline-block; width: 58mm; height: 38mm; margin: 0 0 1mm auto; vertical-align: bottom; }
     .invoice-signature .sig.is-sealed span { display: block; border-top: 1px solid #a8b9bf; padding-top: 8px; }
     .invoice-footer { height: 105px; min-height: 105px; flex: none; position: relative; background: #f5f8fa; border-top: 3px solid #438d66; color: #244465; padding: 14px 20px 13px; display: grid; grid-template-columns: minmax(0,1fr) 72px minmax(0,1fr); align-items: start; gap: 10px; font-size: 10.5px; line-height: 1.45; }
     .invoice-footer:before { content: ''; position: absolute; left: 0; top: -3px; width: 40%; border-top: 3px solid #294e74; }
@@ -100,6 +101,8 @@
     .invoice-totals { page-break-inside: avoid; }
     .invoice-signature { display: block; text-align: right; }
     .invoice-signature .sig { display: inline-block; }
+    .invoice-signature.has-seal { display: block; width: 62mm; margin-left: auto; }
+    .invoice-signature.has-seal .company-seal { display: block; width: 58mm; height: 38mm; }
     .invoice-footer { position: fixed; bottom: -32mm; left: 0; right: 0; display: table; width: 100%; }
     .footer-company, .footer-page, .footer-reg { display: table-cell; vertical-align: top; }
     .footer-company, .footer-reg { width: 44%; }
@@ -159,7 +162,7 @@
     </div>
     {% set closing = data.amountInWords|split(':', 2) %}
     <div class="invoice-closing">{% if closing|length == 2 %}{{ closing[0] }}: <strong>{{ closing[1]|trim }}</strong>{% else %}{{ data.amountInWords }}{% endif %}</div>
-    <div class="invoice-signature"><div class="sig{% if data.companySeal|default(false) %} is-sealed{% endif %}">{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="220">{% endif %}<span>Signature et cachet</span></div></div>
+    <div class="invoice-signature{% if data.companySeal|default(false) and profile.seal_url %} has-seal{% endif %}">{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="230" height="150">{% endif %}<div class="sig{% if data.companySeal|default(false) %} is-sealed{% endif %}"><span>Signature et cachet</span></div></div>
 </div>
 <footer id="invoice-footer" class="invoice-footer"><div class="footer-company">
     <strong>{{ profile.shop_name }}</strong>

@@ -171,8 +171,7 @@
     .inv-signature .company-seal {
         display: block;
         width: 62mm;
-        max-width: 100%;
-        height: auto;
+        height: 40mm;
         margin: 0 0 1mm auto;
     }
     .inv-signature-label {
@@ -304,7 +303,7 @@
 
     {% if data.companySeal|default(false) %}
         <div class="inv-signature">
-            {% if profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="240">{% endif %}
+            {% if profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="240" height="156">{% endif %}
             <div class="inv-signature-label">Signature et cachet</div>
         </div>
     {% endif %}

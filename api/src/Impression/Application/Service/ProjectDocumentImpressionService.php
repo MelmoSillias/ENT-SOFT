@@ -47,9 +47,7 @@ final class ProjectDocumentImpressionService
         $data['invoice'] = ['number' => $document->getNumber()];
         $data['dateDisplay'] = $document->getDate()->format('d/m/Y');
         $data['lines'] = $this->printLines($document->getLines());
-        if ($withSeal !== null) {
-            $data['companySeal'] = $withSeal;
-        }
+        $data['companySeal'] = $withSeal ?? true;
         $html = $this->twig->render('impression/delivery_note_'.$template.'.html.twig', [
             'data' => $data,
             'profile' => $this->support->profile(),

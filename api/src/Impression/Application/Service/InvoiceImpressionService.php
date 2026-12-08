@@ -5,7 +5,6 @@ namespace App\Impression\Application\Service;
 use App\Client\Domain\Repository\ClientRepositoryInterface;
 use App\Finance\Application\Service\InvoiceAssembler;
 use App\Finance\Application\Service\InvoiceNumberResolver;
-use App\Finance\Domain\Entity\Invoice;
 use App\Finance\Domain\Enum\InvoiceStatus;
 use App\Finance\Domain\Exception\InvoiceNotFoundException;
 use App\Finance\Domain\Repository\InvoiceRepositoryInterface;
@@ -113,7 +112,7 @@ final class InvoiceImpressionService
                     'lines' => $lines,
                                         'paymentTerms' => $dto['paymentTerms'] ?? [],
                 ],
-                'companySeal' => $this->showSeal($withSeal, $invoice),
+                'companySeal' => $withSeal !== false,
                 'clientName' => $client?->getTitle() ?? '—',
                 'serviceLines' => $serviceLines,
                 'projectName' => $projectName,
@@ -179,16 +178,6 @@ final class InvoiceImpressionService
         $rows[] = ['TOTAL TTC', $total];
 
         return $rows;
-    }
-
-    private function showSeal(?bool $withSeal, Invoice $invoice): bool
-    {
-        if ($withSeal !== null) {
-            return $withSeal;
-        }
-
-        return $invoice->hasCompanySeal()
-            || in_array($invoice->getStatus(), [InvoiceStatus::QUOTE, InvoiceStatus::INVOICED], true);
     }
 
     private function documentLabel(InvoiceStatus $status): string
