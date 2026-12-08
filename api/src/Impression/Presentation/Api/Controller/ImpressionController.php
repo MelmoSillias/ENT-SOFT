@@ -36,6 +36,7 @@ final class ImpressionController extends AbstractController
                 (string) $request->query->get('orientation', 'portrait'),
                 (string) $request->query->get('disposition', 'inline'),
                 $request->query->get('template'),
+                $this->optionalBool($request, 'seal'),
             );
         }
         $this->denyAccessUnlessGranted('finance.invoices.view');
@@ -49,7 +50,17 @@ final class ImpressionController extends AbstractController
             page: (string) $request->query->get('page', 'a4'),
             orientation: (string) $request->query->get('orientation', 'portrait'),
             disposition: (string) $request->query->get('disposition', 'inline'),
+            withSeal: $this->optionalBool($request, 'seal'),
         );
+    }
+
+    private function optionalBool(Request $request, string $key): ?bool
+    {
+        if (!$request->query->has($key) || $request->query->get($key) === '') {
+            return null;
+        }
+
+        return in_array(strtolower((string) $request->query->get($key)), ['1', 'true', 'yes', 'on'], true);
     }
 
     #[Route('/tables/{tableType}/print', name: 'api_impressions_table_print', methods: ['POST'])]

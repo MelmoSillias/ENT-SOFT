@@ -176,7 +176,17 @@ final class ProjectDocumentImpressionTest extends TestCase
         self::assertSame(0, $xpath->query('.//img[contains(@class,"company-seal")]', $cells->item(0))->length);
         self::assertSame(1, $xpath->query('.//img[contains(@class,"company-seal")]', $cells->item(1))->length);
         self::assertSame(1, substr_count($html, 'class="company-seal"'));
-        self::assertStringContainsString('mix-blend-mode: multiply', $html);
+        self::assertStringContainsString('width="', $html);
+    }
+
+    #[DataProvider('templates')]
+    public function testPrintChoiceShowsTheSealWithoutSavingItOnTheDocument(string $template): void
+    {
+        $service = $this->service();
+        $html = $service->render($this->projectId, $this->id, template: $template, disposition: 'attachment', withSeal: true)->getContent();
+        self::assertSame(1, substr_count($html, 'class="company-seal"'));
+        $without = $service->render($this->projectId, $this->id, template: $template, disposition: 'attachment', withSeal: false)->getContent();
+        self::assertStringNotContainsString('class="company-seal"', $without);
     }
 
     #[DataProvider('templates')]

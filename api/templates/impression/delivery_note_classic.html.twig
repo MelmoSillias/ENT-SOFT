@@ -20,7 +20,7 @@
         .delivery-line td:nth-child(3) { text-align: center; }
     tr { page-break-inside: avoid; break-inside: avoid; }
     .delivery-space td { height: 55mm; border-top: 0; vertical-align: bottom; text-align: center; }
-    .delivery-space .company-seal { display: block; width: 100%; height: auto; margin: 0 0 -4mm; mix-blend-mode: multiply; }
+    .delivery-space .company-seal { display: block; width: 36mm; max-width: 100%; height: auto; margin: 0 auto; }
     .delivery-signatures { page-break-inside: avoid; break-inside: avoid; }
     .delivery-signatures td { height: 28mm; vertical-align: middle; text-align: center; border-top: 0; font-weight: bold; }
     @media screen { body.render-html { max-width: 210mm; margin: 15px auto; padding: {{ page.margin_mm }}mm; } }
@@ -42,7 +42,7 @@
         {% if data.lines|length < 10 %}{% for i in 1..(10 - data.lines|length) %}<tr class="delivery-line delivery-empty"><td>&nbsp;</td><td></td><td></td></tr>{% endfor %}{% endif %}
     </tbody>
 </table>
-<table class="delivery-space"><colgroup><col style="width:78%"><col style="width:22%"></colgroup><tr><td></td><td class="seal-slot">{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="">{% endif %}</td></tr></table>
+<table class="delivery-space"><colgroup><col style="width:78%"><col style="width:22%"></colgroup><tr><td></td><td class="seal-slot">{% if data.companySeal|default(false) and profile.seal_url %}<img class="company-seal" src="{{ profile.seal_url }}" alt="" width="140">{% endif %}</td></tr></table>
 <table class="delivery-signatures"><colgroup><col style="width:78%"><col style="width:22%"></colgroup><tr><td>{{ data.clientTitle }}</td><td>ENT</td></tr></table>
 </div>
 {% endblock %}

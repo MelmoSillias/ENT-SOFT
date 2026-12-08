@@ -23,7 +23,6 @@ import AppDateTimeCell from '@/domains/shared/components/AppDateTimeCell.vue'
 import InvoiceFormFields from '@/domains/finance/components/InvoiceFormFields.vue'
 import InvoiceFormTotals from '@/domains/finance/components/InvoiceFormTotals.vue'
 import TransactionAttachments from '@/domains/finance/components/TransactionAttachments.vue'
-import ExportFormatMenu from '@/domains/impression/components/ExportFormatMenu.vue'
 import { listInvoices, createInvoice, updateInvoice, deleteInvoice, payInvoice, resetInvoice } from '@/domains/finance/services/invoiceService'
 import { listClients } from '@/domains/client/services/clientService'
 import { listProjects } from '@/domains/project/services/projectService'
@@ -66,11 +65,7 @@ const payDialog = ref(false)
 const editingId = ref(null)
 const payingItem = ref(null)
 const actionMenu = ref()
-const exportMenu = ref()
-const printMenu = ref()
 const menuModel = ref([])
-const exportTarget = ref(null)
-const printTarget = ref(null)
 const expandedRows = ref([])
 const rowContextMenu = ref()
 
@@ -123,7 +118,7 @@ function mapFormLines(lines) {
 }
 
 function emptyForm() {
-  return { date: new Date(), clientId: null, projectId: null, projectLabel: '', status: 'draft', vatEnabled: false, vatRate: 18, paymentTerms: [], companySeal: true, lines: [emptyLine()] }
+  return { date: new Date(), clientId: null, projectId: null, projectLabel: '', status: 'draft', vatEnabled: false, vatRate: 18, paymentTerms: [], lines: [emptyLine()] }
 }
 
 const form = ref(emptyForm())
@@ -267,7 +262,6 @@ function openEdit(item) {
     vatEnabled: item.vatEnabled ?? false,
     vatRate: item.vatRate ?? 18,
     paymentTerms: [...(item.paymentTerms ?? [])],
-    companySeal: item.companySeal === true,
     lines: mapFormLines(item.lines),
   }
   resetErrors()
@@ -285,7 +279,6 @@ function openDuplicate(item) {
     vatEnabled: item.vatEnabled ?? false,
     vatRate: item.vatRate ?? 18,
     paymentTerms: [...(item.paymentTerms ?? [])],
-    companySeal: item.companySeal === true,
     lines: mapFormLines(item.lines),
   }
   resetErrors()
@@ -320,17 +313,22 @@ function buildMenuItems(item) {
   menu.push({
     label: 'Exporter',
     icon: 'pi pi-download',
-    command: (event) => {
-      exportTarget.value = item
-      exportMenu.value?.toggle(event.originalEvent || event)
-    },
+    items: [
+      { label: 'PDF avec cachet', icon: 'pi pi-file-pdf', command: () => exportDocument('invoice', item.id, 'pdf', { download: true, seal: true }) },
+      { label: 'PDF sans cachet', icon: 'pi pi-file-pdf', command: () => exportDocument('invoice', item.id, 'pdf', { download: true, seal: false }) },
+      { label: 'Excel', icon: 'pi pi-file-excel', command: () => exportDocument('invoice', item.id, 'excel', { download: true }) },
+      { label: 'CSV', icon: 'pi pi-table', command: () => exportDocument('invoice', item.id, 'csv', { download: true }) },
+      { label: 'Word', icon: 'pi pi-file-word', command: () => exportDocument('invoice', item.id, 'word', { download: true }) },
+    ],
   })
   menu.push({
     label: 'Imprimer',
     icon: 'pi pi-print',
     items: [
-      { label: 'HTML', command: () => printDocument('invoice', item.id) },
-      { label: 'PDF', command: () => exportDocument('invoice', item.id, 'pdf') },
+      { label: 'HTML avec cachet', command: () => printDocument('invoice', item.id, { seal: true }) },
+      { label: 'PDF avec cachet', command: () => exportDocument('invoice', item.id, 'pdf', { seal: true }) },
+      { label: 'HTML sans cachet', command: () => printDocument('invoice', item.id, { seal: false }) },
+      { label: 'PDF sans cachet', command: () => exportDocument('invoice', item.id, 'pdf', { seal: false }) },
     ],
   })
   return menu
@@ -399,7 +397,6 @@ const { pending: saving, run: saveItem } = useAsyncAction(async () => {
     vatEnabled: Boolean(form.value.vatEnabled),
     vatRate: form.value.vatRate == null ? 18 : Number(form.value.vatRate),
     paymentTerms: (form.value.paymentTerms ?? []).map((term) => term.trim()).filter(Boolean),
-    companySeal: form.value.companySeal === true,
     lines: (form.value.lines ?? [])
       .filter((l) => String(l.description || '').trim())
       .map((l) => ({
@@ -440,15 +437,6 @@ const { pending: paying, run: savePay } = useAsyncAction(async () => {
   }
 })
 
-function onExportSelect(format) {
-  if (!exportTarget.value) return
-  exportDocument('invoice', exportTarget.value.id, format, { download: true })
-}
-
-const printFormatItems = computed(() => [
-  { label: 'HTML', command: () => printTarget.value && printDocument('invoice', printTarget.value.id) },
-  { label: 'PDF', command: () => printTarget.value && exportDocument('invoice', printTarget.value.id, 'pdf') },
-])
 </script>
 
 <template>
@@ -559,10 +547,6 @@ const printFormatItems = computed(() => [
               <div>
                 <dt>Statut</dt>
                 <dd>{{ invoiceStatusLabel(item.status) }}</dd>
-              </div>
-              <div>
-                <dt>Signature</dt>
-                <dd>{{ item.companySeal ? 'Cachet posé' : 'Sans cachet' }}</dd>
               </div>
               <div>
                 <dt>Montant</dt>
@@ -694,10 +678,6 @@ const printFormatItems = computed(() => [
                 <dd>{{ invoiceStatusLabel(data.status) }}</dd>
               </div>
               <div>
-                <dt>Signature</dt>
-                <dd>{{ data.companySeal ? 'Cachet posé' : 'Sans cachet' }}</dd>
-              </div>
-              <div>
                 <dt>Montant</dt>
                 <dd>{{ formatMontant(data.amount, DEVISE_APP) }}</dd>
               </div>
@@ -751,8 +731,6 @@ const printFormatItems = computed(() => [
       </DataTable>
       <Menu ref="actionMenu" :model="menuModel" popup />
       <AppRowContextMenu ref="rowContextMenu" :actions-of="buildMenuItems" />
-      <ExportFormatMenu ref="exportMenu" @select="onExportSelect" />
-      <Menu ref="printMenu" :model="printFormatItems" popup />
     </AppTableState>
 
     <AppMobileFab

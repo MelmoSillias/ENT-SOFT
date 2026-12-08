@@ -84,6 +84,16 @@ final class AgenceCachetUploadService
             return $value;
         }
 
+        $embedded = $this->embedPublicPath($value);
+        if ($embedded !== null || $value === self::DEFAULT_PUBLIC_PATH) {
+            return $embedded;
+        }
+
+        return $this->embedPublicPath(self::DEFAULT_PUBLIC_PATH);
+    }
+
+    private function embedPublicPath(string $value): ?string
+    {
         $path = parse_url($value, PHP_URL_PATH) ?: '';
         if (!str_starts_with($path, self::PUBLIC_PATH_PREFIX) || str_contains($path, '..')) {
             return null;
@@ -101,6 +111,15 @@ final class AgenceCachetUploadService
         }
         $mime = mime_content_type($absolute) ?: '';
         if (!str_starts_with($mime, 'image/')) {
+            $mime = match (strtolower(pathinfo($absolute, PATHINFO_EXTENSION))) {
+                'png' => 'image/png',
+                'jpg', 'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                default => '',
+            };
+        }
+        if ($mime === '') {
             return null;
         }
 

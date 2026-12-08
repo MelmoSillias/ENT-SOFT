@@ -13,6 +13,7 @@ use App\Configuration\Domain\Repository\SettingRepositoryInterface;
 use App\Finance\Application\Service\InvoiceAssembler;
 use App\Finance\Application\Service\InvoiceNumberResolver;
 use App\Finance\Domain\Entity\Invoice;
+use App\Finance\Domain\Enum\InvoiceStatus;
 use App\Finance\Domain\Entity\InvoiceLine;
 use App\Finance\Domain\Repository\FinancialTransactionRepositoryInterface;
 use App\Finance\Domain\Repository\InvoiceLineRepositoryInterface;
@@ -38,7 +39,7 @@ final class InvoiceImpressionTest extends TestCase
     private string $lastHtml = '';
     private ImpressionDocumentSupport $support;
 
-    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = [], bool $companySeal = false): InvoiceImpressionService
+    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = [], bool $companySeal = false, ?InvoiceStatus $status = null): InvoiceImpressionService
     {
         $seal = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
         $values = [
@@ -70,6 +71,9 @@ final class InvoiceImpressionTest extends TestCase
         $invoice->setVat($vat, 18);
         $invoice->setPaymentTerms($paymentTerms);
         $invoice->setCompanySeal($companySeal);
+        if ($status !== null) {
+            $invoice->setStatus($status);
+        }
         $this->id = (string) $invoice->getId();
         $invoices = $this->createMock(InvoiceRepositoryInterface::class);
         $invoices->method('findById')->willReturn($invoice);
@@ -155,10 +159,24 @@ final class InvoiceImpressionTest extends TestCase
             : '//div[contains(@class,"inv-signature")]//img[contains(@class,"company-seal")]';
         self::assertSame(1, $xpath->query($query)->length);
         self::assertSame(1, substr_count($html, 'class="company-seal"'));
-        self::assertStringContainsString('mix-blend-mode: multiply', $html);
+        self::assertStringContainsString('width="', $html);
         self::assertStringContainsString('Signature et cachet', $html);
         $pdf = $service->renderInvoice($this->id, 'pdf', 'a4', 'portrait', 'attachment');
         self::assertStringStartsWith('%PDF-', $pdf->getContent());
+    }
+
+    public function testQuotesAndInvoicesCarryTheSealUnlessThePrintChoiceOmitsIt(): void
+    {
+        foreach ([InvoiceStatus::QUOTE, InvoiceStatus::INVOICED] as $status) {
+            $service = $this->service('classic', status: $status);
+            $html = $service->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment')->getContent();
+            self::assertStringContainsString('class="company-seal"', $html);
+            $without = $service->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment', false)->getContent();
+            self::assertStringNotContainsString('class="company-seal"', $without);
+        }
+        $draft = $this->service('classic');
+        self::assertStringNotContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment')->getContent());
+        self::assertStringContainsString('class="company-seal"', $draft->renderInvoice($this->id, 'html', 'a4', 'portrait', 'attachment', true)->getContent());
     }
 
     private function modernDesignDom(string $page = 'a4', string $orientation = 'portrait'): \DOMXPath

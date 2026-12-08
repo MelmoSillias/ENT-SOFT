@@ -23,7 +23,7 @@ final class ProjectDocumentImpressionService
     ) {
     }
 
-    public function render(?string $projectId, string $id, string $format = 'html', string $page = 'a4', string $orientation = 'portrait', string $disposition = 'inline', ?string $template = null): Response
+    public function render(?string $projectId, string $id, string $format = 'html', string $page = 'a4', string $orientation = 'portrait', string $disposition = 'inline', ?string $template = null, ?bool $withSeal = null): Response
     {
         $document = $this->documents->get($projectId, $id);
         if ($document->getType() !== ProjectDocumentType::DELIVERY_NOTE) {
@@ -47,6 +47,9 @@ final class ProjectDocumentImpressionService
         $data['invoice'] = ['number' => $document->getNumber()];
         $data['dateDisplay'] = $document->getDate()->format('d/m/Y');
         $data['lines'] = $this->printLines($document->getLines());
+        if ($withSeal !== null) {
+            $data['companySeal'] = $withSeal;
+        }
         $html = $this->twig->render('impression/delivery_note_'.$template.'.html.twig', [
             'data' => $data,
             'profile' => $this->support->profile(),
