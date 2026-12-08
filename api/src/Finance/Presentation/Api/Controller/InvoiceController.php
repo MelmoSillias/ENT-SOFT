@@ -53,6 +53,7 @@ final class InvoiceController extends AbstractController
             vatEnabled: $data['vatEnabled'] ?? false,
             vatRate: $data['vatRate'] ?? 18,
             paymentTerms: $this->paymentTermsFromRequest($request, $data) ?? [],
+            companySeal: array_key_exists('companySeal', $data) ? $data['companySeal'] : false,
         ));
 
         return $this->json($result->toArray(), Response::HTTP_CREATED);
@@ -105,6 +106,7 @@ final class InvoiceController extends AbstractController
             vatEnabled: $data['vatEnabled'] ?? null,
             vatRate: $data['vatRate'] ?? null,
             paymentTerms: $this->paymentTermsFromRequest($request, $data),
+            companySeal: array_key_exists('companySeal', $data) ? $data['companySeal'] : null,
         ));
 
         return $this->json($result->toArray());

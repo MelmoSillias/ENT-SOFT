@@ -46,6 +46,12 @@ final class UpdateInvoiceHandler
         if ($paymentTerms !== null) {
             $invoice->setPaymentTerms($paymentTerms);
         }
+        if ($command->companySeal !== null) {
+            if (!is_bool($command->companySeal)) {
+                throw new \InvalidArgumentException('La pose de la signature et du cachet doit être un booléen.');
+            }
+            $invoice->setCompanySeal($command->companySeal);
+        }
 
         if ($command->date !== null) {
             $invoice->setDate(new \DateTimeImmutable($command->date));

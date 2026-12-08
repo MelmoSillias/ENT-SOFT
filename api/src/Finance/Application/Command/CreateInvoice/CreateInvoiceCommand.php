@@ -15,6 +15,7 @@ final readonly class CreateInvoiceCommand
         public mixed $vatEnabled = false,
         public mixed $vatRate = 18,
         public mixed $paymentTerms = [],
+        public mixed $companySeal = false,
     ) {
     }
 }

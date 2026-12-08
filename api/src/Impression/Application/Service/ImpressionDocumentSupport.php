@@ -2,6 +2,7 @@
 
 namespace App\Impression\Application\Service;
 
+use App\Configuration\Application\Service\AgenceCachetUploadService;
 use App\Configuration\Application\Service\AgenceLogoUploadService;
 use App\Configuration\Domain\Repository\SettingRepositoryInterface;
 use Dompdf\Dompdf;
@@ -13,6 +14,7 @@ final class ImpressionDocumentSupport
     public function __construct(
         private readonly SettingRepositoryInterface $settingRepository,
         private readonly AgenceLogoUploadService $logoUploadService,
+        private readonly AgenceCachetUploadService $cachetUploadService,
     ) {
     }
 
@@ -41,6 +43,7 @@ final class ImpressionDocumentSupport
             'shop_name' => $this->setting('AGENCE_NOM', 'ENT TECHNOLOGY'),
             'show_logo' => in_array(strtolower($this->setting('IMPRESSION_SHOW_LOGO', 'false')), ['1', 'true', 'yes', 'on'], true),
             'logo_url' => $this->logoUploadService->resolveForDocuments($logo ?: null),
+            'seal_url' => $this->cachetUploadService->resolveForDocuments($this->setting('AGENCE_CACHET_URL', AgenceCachetUploadService::DEFAULT_PUBLIC_PATH)),
             'address' => $this->setting('AGENCE_ADRESSE', ''),
             'ville' => $ville,
             'ville_bracket' => $ville !== '' ? '['.$ville.']' : '',

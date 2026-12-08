@@ -17,6 +17,7 @@ final readonly class UpdateInvoiceCommand
         public mixed $vatEnabled = null,
         public mixed $vatRate = null,
         public mixed $paymentTerms = null,
+        public mixed $companySeal = null,
     ) {
     }
 }

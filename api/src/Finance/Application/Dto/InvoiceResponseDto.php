@@ -34,6 +34,7 @@ final readonly class InvoiceResponseDto
         public float $subtotal = 0.0,
         public float $vatAmount = 0.0,
         public array $paymentTerms = [],
+        public bool $companySeal = false,
     ) {
     }
 
@@ -71,6 +72,7 @@ final readonly class InvoiceResponseDto
             subtotal: $invoice->getSubtotal(),
             vatAmount: $invoice->getVatAmount(),
             paymentTerms: $invoice->getPaymentTerms(),
+            companySeal: $invoice->hasCompanySeal(),
         );
     }
 
@@ -90,6 +92,7 @@ final readonly class InvoiceResponseDto
             'subtotal' => $this->subtotal,
             'vatAmount' => $this->vatAmount,
             'paymentTerms' => $this->paymentTerms,
+            'companySeal' => $this->companySeal,
             'status' => $this->status,
             'clientId' => $this->clientId,
             'projectId' => $this->projectId,

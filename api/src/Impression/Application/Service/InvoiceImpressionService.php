@@ -112,6 +112,7 @@ final class InvoiceImpressionService
                     'lines' => $lines,
                                         'paymentTerms' => $dto['paymentTerms'] ?? [],
                 ],
+                'companySeal' => (bool) ($dto['companySeal'] ?? false),
                 'clientName' => $client?->getTitle() ?? '—',
                 'serviceLines' => $serviceLines,
                 'projectName' => $projectName,

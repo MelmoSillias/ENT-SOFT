@@ -2,6 +2,7 @@
 
 namespace App\Configuration\Presentation\Api\Controller;
 
+use App\Configuration\Application\Service\AgenceCachetUploadService;
 use App\Configuration\Application\Service\AgenceLogoUploadService;
 use App\Configuration\Domain\Entity\HistoriqueSetting;
 use App\Configuration\Domain\Entity\Setting;
@@ -25,6 +26,7 @@ final class SettingController extends AbstractController
         private readonly HistoriqueSettingRepositoryInterface $historiqueSettingRepository,
         private readonly DomainEventDispatcherInterface $eventDispatcher,
         private readonly AgenceLogoUploadService $agenceLogoUploadService,
+        private readonly AgenceCachetUploadService $agenceCachetUploadService,
     ) {
     }
 
@@ -71,6 +73,67 @@ final class SettingController extends AbstractController
 
         try {
             $setting = $this->agenceLogoUploadService->clear($currentUser);
+        } catch (\RuntimeException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json($this->serialize($setting));
+    }
+
+    #[Route('/settings/agence-cachet', name: 'api_settings_agence_cachet_upload', methods: ['POST'])]
+    #[IsGranted('configuration.settings.update')]
+    public function uploadAgenceCachet(Request $request): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof Utilisateur) {
+            return $this->json(['error' => 'Non authentifié'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $file = $request->files->get('file');
+        if (!$file instanceof UploadedFile) {
+            return $this->json(['error' => 'Fichier image requis (champ file).'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $setting = $this->agenceCachetUploadService->upload($file, $currentUser);
+        } catch (\InvalidArgumentException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        } catch (\RuntimeException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json($this->serialize($setting));
+    }
+
+    #[Route('/settings/agence-cachet', name: 'api_settings_agence_cachet_delete', methods: ['DELETE'])]
+    #[IsGranted('configuration.settings.update')]
+    public function deleteAgenceCachet(): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof Utilisateur) {
+            return $this->json(['error' => 'Non authentifié'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        try {
+            $setting = $this->agenceCachetUploadService->clear($currentUser);
+        } catch (\RuntimeException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        return $this->json($this->serialize($setting));
+    }
+
+    #[Route('/settings/agence-cachet', name: 'api_settings_agence_cachet_restore', methods: ['PUT'])]
+    #[IsGranted('configuration.settings.update')]
+    public function restoreAgenceCachet(): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof Utilisateur) {
+            return $this->json(['error' => 'Non authentifié'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        try {
+            $setting = $this->agenceCachetUploadService->restore($currentUser);
         } catch (\RuntimeException $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }

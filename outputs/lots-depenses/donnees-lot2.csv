@@ -1,0 +1,6 @@
+﻿id_import;date;montant;categorie;emetteur;beneficiaire;description;pieces_jointes
+DEP-LOT2-001;2026-11-26;10000;Carburant;;;Gazole, station Petro Kondo;pieces/dep-lot2-001.jpeg
+DEP-LOT2-002;2026-11-26;20000;Carburant;;;Carburant, station HGF Ségou;pieces/dep-lot2-002.jpeg
+DEP-LOT2-003;2026-11-26;30000;Carburant;;;Gazole, station SKD Niono;pieces/dep-lot2-003.jpeg
+DEP-LOT2-004;2026-11-26;101000;Matériel;;;Gravier, ciment et madriers;pieces/dep-lot2-004.jpeg
+DEP-LOT2-005;2026-11-30;12000;Carburant;;;Essence, Shell Kalaban-Coura;pieces/dep-lot2-005.jpeg

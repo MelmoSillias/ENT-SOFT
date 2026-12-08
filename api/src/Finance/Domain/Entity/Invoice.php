@@ -58,6 +58,9 @@ class Invoice
     #[ORM\Column(name: 'payment_terms', type: 'json', nullable: true)]
     private ?array $paymentTerms = [];
 
+    #[ORM\Column(name: 'company_seal', options: ['default' => false])]
+    private bool $companySeal = false;
+
     public function __construct(
         string $number,
         string $numberMonthly,
@@ -86,6 +89,17 @@ class Invoice
     public function setPaymentTerms(mixed $paymentTerms): void
     {
         $this->paymentTerms = InvoicePaymentTerms::normalize($paymentTerms);
+        $this->touch();
+    }
+
+    public function hasCompanySeal(): bool
+    {
+        return $this->companySeal;
+    }
+
+    public function setCompanySeal(bool $companySeal): void
+    {
+        $this->companySeal = $companySeal;
         $this->touch();
     }
 

@@ -45,9 +45,19 @@ final class CreateInvoiceHandler
         );
         $invoice->setVat($command->vatEnabled, (float) $command->vatRate);
         $invoice->setPaymentTerms($paymentTerms);
+        $invoice->setCompanySeal(self::companySeal($command->companySeal));
         $this->invoiceRepository->save($invoice);
         $this->lineWriter->replaceLines($invoice, $command->lines);
 
         return $this->assembler->toDto($invoice);
+    }
+
+    private static function companySeal(mixed $value): bool
+    {
+        if (!is_bool($value)) {
+            throw new \InvalidArgumentException('La pose de la signature et du cachet doit être un booléen.');
+        }
+
+        return $value;
     }
 }
