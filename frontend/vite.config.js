@@ -33,7 +33,7 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui', 'browser'],
         orientation: 'any',
-        background_color: '#eef2f8',
+        background_color: '#ffffff',
         theme_color: '#1a3066',
         categories: ['business', 'productivity'],
         icons: [

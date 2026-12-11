@@ -61,7 +61,7 @@
     radial-gradient(circle at top, var(--layout-accent-soft), transparent 42%),
     var(--layout-shell-bg, var(--layout-page-bg));
   --layout-auth-brand-color: var(--layout-text-color);
-  --layout-logo-bg: #fffdfa;
+  --layout-logo-bg: #ffffff;
   --layout-logo-border: #f3e8dc;
   --layout-font-size-xs: clamp(0.7rem, 0.65rem + 0.25vw, 0.75rem);
   --layout-font-size-sm: clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem);
