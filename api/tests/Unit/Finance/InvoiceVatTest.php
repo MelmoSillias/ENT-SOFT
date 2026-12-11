@@ -18,6 +18,10 @@ use App\Finance\Application\Service\InvoiceNumberResolver;
 use App\Finance\Application\Service\InvoiceVatValidator;
 use App\Finance\Domain\Entity\FinancialTransaction;
 use App\Finance\Domain\Entity\Invoice;
+use App\Finance\Domain\Enum\InvoiceStatus;
+use App\Finance\Domain\Enum\TransactionCategory;
+use App\Finance\Domain\Enum\TransactionStatus;
+use App\Finance\Domain\Enum\TransactionType;
 use App\Finance\Domain\Exception\InvoiceCannotBeModifiedException;
 use App\Finance\Domain\Repository\FinancialTransactionRepositoryInterface;
 use App\Finance\Domain\Repository\InvoiceLineRepositoryInterface;
@@ -214,5 +218,31 @@ final class InvoiceVatTest extends TestCase
         $this->expectException(InvoiceCannotBeModifiedException::class);
         (new UpdateInvoiceHandler($this->invoices, $this->transactions, $this->writer, $this->assembler))
             ->handle(new UpdateInvoiceCommand((string) $invoice->getId(), vatEnabled: false));
+    }
+
+    public function testStatusCanChangeWhilePaymentsExist(): void
+    {
+        $invoice = $this->invoice();
+        $invoice->setStatus(InvoiceStatus::DRAFT);
+        $this->invoices->method('findById')->willReturn($invoice);
+        $this->transactions->method('findEnabledPaymentsByInvoiceId')->willReturn([
+            new FinancialTransaction(
+                new \DateTimeImmutable('2026-11-18'),
+                1000,
+                TransactionType::INCOME,
+                TransactionCategory::INVOICE_PAYMENT->value,
+                TransactionStatus::COMPLETED,
+                invoiceId: $invoice->getId(),
+            ),
+        ]);
+        $handler = new UpdateInvoiceHandler($this->invoices, $this->transactions, $this->writer, $this->assembler);
+        $id = (string) $invoice->getId();
+
+        $updated = $handler->handle(new UpdateInvoiceCommand($id, status: 'quote'));
+
+        self::assertSame('quote', $updated->status);
+        self::assertSame(1000.0, $updated->amount);
+        $this->expectException(InvoiceCannotBeModifiedException::class);
+        $handler->handle(new UpdateInvoiceCommand($id, status: 'invoiced', date: '2026-12-01'));
     }
 }

@@ -4,7 +4,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
-import Menu from 'primevue/menu'
+import TieredMenu from 'primevue/tieredmenu'
 import Dialog from 'primevue/dialog'
 import DatePicker from 'primevue/datepicker'
 import InputNumber from 'primevue/inputnumber'
@@ -26,7 +26,7 @@ import TransactionAttachments from '@/domains/finance/components/TransactionAtta
 import { listInvoices, createInvoice, updateInvoice, deleteInvoice, payInvoice, resetInvoice } from '@/domains/finance/services/invoiceService'
 import { listClients } from '@/domains/client/services/clientService'
 import { listProjects } from '@/domains/project/services/projectService'
-import { invoiceStatusLabel, invoiceStatusSeverity, formatDateFr } from '@/domains/shared/utils/entLabels'
+import { INVOICE_STATUS_OPTIONS, invoiceStatusLabel, invoiceStatusSeverity, formatDateFr } from '@/domains/shared/utils/entLabels'
 import { toApiDate, parseApiDate, periodToApiParams, currentMonthRange, matchesDisplayedPeriod } from '@/domains/shared/utils/dateUtils'
 import AppPeriodFilter from '@/domains/shared/components/AppPeriodFilter.vue'
 import { useFormFieldErrors } from '@/domains/shared/composables/useFormFieldErrors'
@@ -292,8 +292,32 @@ function openPay(item) {
   payDialog.value = true
 }
 
+const { pending: changingStatus, run: changeStatus } = useAsyncAction(async (item, status) => {
+  if (!item || item.status === status) return
+  try {
+    await updateInvoice(item.id, { status })
+    toast.add({ severity: 'success', summary: 'Facture', detail: `Statut : ${invoiceStatusLabel(status)}.` })
+    await fetchItems()
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Facture', detail: e.response?.data?.error || 'Impossible de changer le statut.' })
+  }
+})
+
 function buildMenuItems(item) {
   const menu = []
+  if (hasPermission('finance.invoices.update')) {
+    menu.push({
+      label: 'Changer le statut',
+      icon: 'pi pi-tag',
+      disabled: changingStatus.value,
+      items: INVOICE_STATUS_OPTIONS.map((option) => ({
+        label: option.label,
+        icon: item.status === option.value ? 'pi pi-check' : undefined,
+        disabled: item.status === option.value || changingStatus.value,
+        command: () => changeStatus(item, option.value),
+      })),
+    })
+  }
   if (hasPermission('finance.transactions.create')) {
     menu.push({ label: 'Payer', icon: 'pi pi-wallet', command: () => openPay(item) })
   }
@@ -311,6 +335,16 @@ function buildMenuItems(item) {
     menu.push({ label: 'Supprimer', icon: 'pi pi-trash', severity: 'danger', command: () => askDelete(item) })
   }
   menu.push({
+    label: 'Imprimer',
+    icon: 'pi pi-print',
+    items: [
+      { label: 'HTML avec cachet', icon: 'pi pi-print', command: () => printDocument('invoice', item.id, { seal: true }) },
+      { label: 'PDF avec cachet', icon: 'pi pi-file-pdf', command: () => exportDocument('invoice', item.id, 'pdf', { seal: true }) },
+      { label: 'HTML sans cachet', icon: 'pi pi-print', command: () => printDocument('invoice', item.id, { seal: false }) },
+      { label: 'PDF sans cachet', icon: 'pi pi-file-pdf', command: () => exportDocument('invoice', item.id, 'pdf', { seal: false }) },
+    ],
+  })
+  menu.push({
     label: 'Exporter',
     icon: 'pi pi-download',
     items: [
@@ -319,16 +353,6 @@ function buildMenuItems(item) {
       { label: 'Excel', icon: 'pi pi-file-excel', command: () => exportDocument('invoice', item.id, 'excel', { download: true }) },
       { label: 'CSV', icon: 'pi pi-table', command: () => exportDocument('invoice', item.id, 'csv', { download: true }) },
       { label: 'Word', icon: 'pi pi-file-word', command: () => exportDocument('invoice', item.id, 'word', { download: true }) },
-    ],
-  })
-  menu.push({
-    label: 'Imprimer',
-    icon: 'pi pi-print',
-    items: [
-      { label: 'HTML avec cachet', command: () => printDocument('invoice', item.id, { seal: true }) },
-      { label: 'PDF avec cachet', command: () => exportDocument('invoice', item.id, 'pdf', { seal: true }) },
-      { label: 'HTML sans cachet', command: () => printDocument('invoice', item.id, { seal: false }) },
-      { label: 'PDF sans cachet', command: () => exportDocument('invoice', item.id, 'pdf', { seal: false }) },
     ],
   })
   return menu
@@ -729,7 +753,7 @@ const { pending: paying, run: savePay } = useAsyncAction(async () => {
           </div>
         </template>
       </DataTable>
-      <Menu ref="actionMenu" :model="menuModel" popup />
+      <TieredMenu ref="actionMenu" :model="menuModel" popup />
       <AppRowContextMenu ref="rowContextMenu" :actions-of="buildMenuItems" />
     </AppTableState>
 

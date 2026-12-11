@@ -31,18 +31,28 @@ final class UpdateInvoiceHandler
             throw InvoiceNotFoundException::withId($command->id);
         }
 
+        $changesContent = $command->date !== null
+            || $command->clientId !== null
+            || $command->updateProject
+            || $command->lines !== null
+            || $command->vatEnabled !== null
+            || $command->vatRate !== null
+            || $command->paymentTerms !== null
+            || $command->companySeal !== null;
         $payments = $this->transactionRepository->findEnabledPaymentsByInvoiceId($invoice->getId());
-        if (\count($payments) > 0) {
+        if ($changesContent && \count($payments) > 0) {
             throw InvoiceCannotBeModifiedException::hasPayments();
         }
 
         $paymentTerms = $command->paymentTerms !== null
             ? InvoicePaymentTerms::normalize($command->paymentTerms)
             : null;
-        $vatEnabled = $command->vatEnabled ?? $invoice->isVatEnabled();
-        $vatRate = $command->vatRate ?? $invoice->getVatRate();
-        InvoiceVatValidator::validate($vatEnabled, $vatRate);
-        $invoice->setVat($vatEnabled, (float) $vatRate);
+        if ($command->vatEnabled !== null || $command->vatRate !== null) {
+            $vatEnabled = $command->vatEnabled ?? $invoice->isVatEnabled();
+            $vatRate = $command->vatRate ?? $invoice->getVatRate();
+            InvoiceVatValidator::validate($vatEnabled, $vatRate);
+            $invoice->setVat($vatEnabled, (float) $vatRate);
+        }
         if ($paymentTerms !== null) {
             $invoice->setPaymentTerms($paymentTerms);
         }

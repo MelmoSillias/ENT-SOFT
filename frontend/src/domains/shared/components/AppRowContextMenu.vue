@@ -5,7 +5,7 @@ import ContextMenu from 'primevue/contextmenu'
 const props = defineProps({
   /**
    * Builder: (row) => actions[]
-   * action: { label, icon?, command?, disabled?, visible?, severity? }
+   * action: { label, icon?, command?, items?, disabled?, visible?, severity? }
    */
   actionsOf: { type: Function, required: true },
   longPressMs: { type: Number, default: 500 },
@@ -19,15 +19,21 @@ let pressTimer = null
 let pressStart = null
 let longPressFired = false
 
-const model = computed(() =>
-  (menuItems.value ?? []).map((action) => ({
+function toMenuItem(action) {
+  const item = {
     label: action.label,
     icon: action.icon,
     disabled: Boolean(action.disabled || action.loading),
     class: action.severity === 'danger' ? 'app-row-context-menu__danger' : undefined,
     command: action.command,
-  })),
-)
+  }
+  if (Array.isArray(action.items) && action.items.length) {
+    item.items = action.items.map(toMenuItem)
+  }
+  return item
+}
+
+const model = computed(() => (menuItems.value ?? []).map(toMenuItem))
 
 function actionsFor(row) {
   return (props.actionsOf(row) ?? []).filter((a) => a.visible !== false)
