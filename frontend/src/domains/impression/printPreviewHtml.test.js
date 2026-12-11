@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { choosePreviewTitle, paperFromHtml, preparePrintHtml, previewScalesToFit } from './printPreviewHtml.js'
+import { choosePreviewTitle, filenameFromDisposition, paperFromHtml, preparePrintHtml, previewScalesToFit, printSaveName } from './printPreviewHtml.js'
 
 const autoPrint = '<script>window.onload = function () { window.print(); };</script>'
 const pagination = '<script>window.addEventListener("load", paginate)</script><div id="invoice-content"></div>'
@@ -30,6 +30,15 @@ test('paper size follows the document classes, then the last page rule', () => {
     { width: 85.6, height: 53.98, orientation: 'landscape', label: '85,6 × 53,98 mm' },
   )
   assert.equal(paperFromHtml('').label, 'A4 portrait')
+})
+
+test('saved pdf name uses the document title instead of the application title', () => {
+  assert.equal(printSaveName('Facture TEST-42 - Pose fibre : lot A?'), 'Facture TEST-42 - Pose fibre - lot A')
+  assert.equal(printSaveName('ENT-SOFT — Entreprise Network Technologies'), 'Document')
+  assert.equal(
+    filenameFromDisposition('inline; filename="Facture.pdf"; filename*=utf-8\'\'Facture%20TEST-42%20-%20R%C3%A9seau.pdf'),
+    'Facture TEST-42 - Réseau',
+  )
 })
 
 test('paginated invoices keep their own scale and generic titles fall back', () => {

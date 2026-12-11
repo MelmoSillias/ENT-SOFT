@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import { paperFromHtml, previewScalesToFit } from '@/domains/impression/printPreviewHtml'
+import { paperFromHtml, previewScalesToFit, printSaveName } from '@/domains/impression/printPreviewHtml'
 import { closePrintPreview, printPreview } from '@/domains/impression/printPreview'
 
 const frame = ref(null)
@@ -59,7 +59,11 @@ watch(printPreview, (current) => {
 
 const route = useRoute()
 watch(() => route.fullPath, closePrintPreview)
-onBeforeUnmount(closePrintPreview)
+let restorePageTitle = () => {}
+onBeforeUnmount(() => {
+  restorePageTitle()
+  closePrintPreview()
+})
 
 function waitForResource(node, isLoaded) {
   if (isLoaded) return Promise.resolve()
@@ -186,13 +190,45 @@ async function loadDocument(event) {
   }
 }
 
+function frameTitle(frameWindow) {
+  try {
+    return frameWindow.document?.title || ''
+  } catch {
+    return ''
+  }
+}
+
 function printDocument() {
   if (!ready.value || !frame.value?.contentWindow) return
   error.value = ''
+  const frameWindow = frame.value.contentWindow
+  const filename = printSaveName(frameTitle(frameWindow) || printPreview.value?.title)
+  const previousTitle = document.title
+  // Chrome nomme « Enregistrer au format PDF » d’après le titre de la page, pas celui de l’aperçu.
+  document.title = filename
   try {
-    frame.value.contentWindow.focus()
-    frame.value.contentWindow.print()
+    if (frameWindow.document) frameWindow.document.title = filename
   } catch {
+    // Le lecteur PDF intégré n’expose pas son document.
+  }
+  let restored = false
+  restorePageTitle = () => {
+    if (restored) return
+    restored = true
+    document.title = previousTitle
+    restorePageTitle = () => {}
+  }
+  window.addEventListener('afterprint', restorePageTitle, { once: true })
+  try {
+    frameWindow.addEventListener('afterprint', restorePageTitle, { once: true })
+  } catch {
+    // Le lecteur PDF intégré n’accepte pas cet écouteur.
+  }
+  try {
+    frameWindow.focus()
+    frameWindow.print()
+  } catch {
+    restorePageTitle()
     error.value = 'Impossible d’ouvrir la boîte de dialogue d’impression.'
   }
 }

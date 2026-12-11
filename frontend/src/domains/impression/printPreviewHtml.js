@@ -35,6 +35,34 @@ export function choosePreviewTitle(html, fallback = '') {
   return (!generic && extracted) || fallback || extracted || 'Document'
 }
 
+export function printSaveName(title) {
+  const raw = String(title || '').trim()
+  if (!raw || /^ENT-SOFT\b/i.test(raw)) return 'Document'
+  const name = raw
+    .replace(/[\\/:*?"<>|]+/g, ' - ')
+    .replace(/\s+/g, ' ')
+    .replace(/(?:\s*-\s*)+$/g, '')
+    .replace(/^(?:\s*-\s*)+/g, '')
+    .trim()
+  return name || 'Document'
+}
+
+export function filenameFromDisposition(header) {
+  const value = String(header || '')
+  const encoded = value.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i)
+  const plain = value.match(/filename\s*=\s*"([^"]+)"/i) || value.match(/filename\s*=\s*([^;]+)/i)
+  const raw = encoded?.[1] || plain?.[1] || ''
+  let name = raw.trim().replace(/^"(.*)"$/, '$1')
+  if (encoded) {
+    try {
+      name = decodeURIComponent(name)
+    } catch {
+      name = raw.trim()
+    }
+  }
+  return printSaveName(name.replace(/\.(pdf|html|xlsx|csv|docx)$/i, ''))
+}
+
 export function previewScalesToFit(html) {
   return !/\bid\s*=\s*["']invoice-content["']/i.test(String(html || ''))
 }

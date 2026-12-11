@@ -109,7 +109,7 @@ export async function presentPdfPreview(produceBlob, options = {}) {
       failPrintPreview(id, message)
       return { open: true, failed: true, message }
     }
-    resolvePdfPreview(id, blob, options.title || '')
+    resolvePdfPreview(id, blob, options.title || blob.filename || '')
     return { open: true, failed: false, message: '' }
   } catch (error) {
     const message = options.errorMessage
