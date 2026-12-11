@@ -1,3 +1,4 @@
+import { presentHtmlPreview, presentPdfPreview } from '@/domains/impression/printPreview'
 import { impressionService } from '@/domains/impression/services/impressionService'
 import { usePrintSettingsStore } from '@/domains/impression/stores/printSettings'
 import { useAppToast } from '@/domains/shared/composables/useAppToast'
@@ -19,12 +20,19 @@ const openBlob = (blob, { filename, openInNewTab = true, download = false } = {}
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+async function previewResult(task, present, { title, summary, toast, errorMessage }) {
+  const result = await present(task, { title, errorMessage })
+  if (result.failed && !result.open) {
+    toast.add({ severity: 'error', summary, detail: result.message })
+  }
+}
+
 const extensionForFormat = (format) => {
   const map = { html: 'html', pdf: 'pdf', excel: 'xlsx', csv: 'csv', word: 'docx' }
   return map[format] || format
 }
 
-async function readBlobError(error) {
+export async function readPrintError(error) {
   const data = error?.response?.data
   if (data instanceof Blob) {
     try {
@@ -42,51 +50,62 @@ export function usePrintDocument() {
   const printSettingsStore = usePrintSettingsStore()
   const toast = useAppToast()
 
-  const printDocument = async (type, id, options = {}) => {
+  const printDocument = (type, id, options = {}) => previewResult(async () => {
+    await printSettingsStore.fetchSettings()
+    const blob = await impressionService.fetchDocument(type, id, {
+      format: 'html',
+      page: options.page || printSettingsStore.defaultPageFor(type),
+      orientation: options.orientation || printSettingsStore.defaultOrientationFor(type),
+      disposition: 'inline',
+      from: options.from,
+      to: options.to,
+      template: options.template,
+      projectId: options.projectId,
+      seal: options.seal,
+    })
+    return blob.text()
+  }, presentHtmlPreview, { summary: 'Impression', toast, errorMessage: readPrintError })
+
+  const exportDocument = async (type, id, format = 'pdf', options = {}) => {
+    const forceDownload = Boolean(options.download)
+    if (format === 'html' && !forceDownload) {
+      await printDocument(type, id, options)
+      return
+    }
+    if (format === 'pdf' && !forceDownload) {
+      await previewResult(async () => {
+        await printSettingsStore.fetchSettings()
+        return impressionService.fetchDocument(type, id, {
+          format,
+          page: options.page || printSettingsStore.defaultPageFor(type),
+          orientation: options.orientation || printSettingsStore.defaultOrientationFor(type),
+          disposition: 'inline',
+          template: options.template,
+          projectId: options.projectId,
+          seal: options.seal,
+        })
+      }, presentPdfPreview, { summary: 'Impression', toast, errorMessage: readPrintError })
+      return
+    }
     try {
       await printSettingsStore.fetchSettings()
-      const page = options.page || printSettingsStore.defaultPageFor(type)
-      const orientation = options.orientation || printSettingsStore.defaultOrientationFor(type)
       const blob = await impressionService.fetchDocument(type, id, {
-        format: 'html',
-        page,
-        orientation,
-        disposition: 'inline',
-        from: options.from,
-        to: options.to,
+        format,
+        page: options.page || printSettingsStore.defaultPageFor(type),
+        orientation: options.orientation || printSettingsStore.defaultOrientationFor(type),
+        disposition: 'attachment',
         template: options.template,
         projectId: options.projectId,
         seal: options.seal,
       })
-      openBlob(blob, { openInNewTab: true })
-    } catch (error) {
-      toast.add({ severity: 'error', summary: 'Impression', detail: await readBlobError(error) })
-    }
-  }
-
-  const exportDocument = async (type, id, format = 'pdf', options = {}) => {
-    try {
-      await printSettingsStore.fetchSettings()
-      const page = options.page || printSettingsStore.defaultPageFor(type)
-      const orientation = options.orientation || printSettingsStore.defaultOrientationFor(type)
-      const blob = await impressionService.fetchDocument(type, id, {
-        format,
-        page,
-        orientation,
-        disposition: format === 'html' ? 'inline' : 'attachment',
-                template: options.template,
-                projectId: options.projectId,
-                seal: options.seal,
-      })
       const filename = `${type}-${String(id).slice(0, 8)}.${extensionForFormat(format)}`
-      const forceDownload = Boolean(options.download)
       openBlob(blob, {
         filename,
-        openInNewTab: forceDownload ? false : ['pdf', 'word', 'html'].includes(format),
-        download: forceDownload || !['pdf', 'word', 'html'].includes(format),
+        openInNewTab: !forceDownload && format === 'word',
+        download: forceDownload || format !== 'word',
       })
     } catch (error) {
-      toast.add({ severity: 'error', summary: 'Export', detail: await readBlobError(error) })
+      toast.add({ severity: 'error', summary: 'Export', detail: await readPrintError(error) })
     }
   }
 
@@ -110,19 +129,15 @@ export function useTablePrint() {
   const printSettingsStore = usePrintSettingsStore()
   const toast = useAppToast()
 
-  const printTable = async (tableType, options = {}) => {
-    try {
-      await printSettingsStore.fetchSettings()
-      const blob = await impressionService.printTable(tableType, {
-        ...tablePayloadBase(options),
-        page: options.page || printSettingsStore.defaultPageFor('table'),
-        orientation: options.orientation || printSettingsStore.defaultOrientationFor('table'),
-      })
-      openBlob(blob, { openInNewTab: true })
-    } catch (error) {
-      toast.add({ severity: 'error', summary: 'Impression', detail: await readBlobError(error) })
-    }
-  }
+  const printTable = (tableType, options = {}) => previewResult(async () => {
+    await printSettingsStore.fetchSettings()
+    const blob = await impressionService.printTable(tableType, {
+      ...tablePayloadBase(options),
+      page: options.page || printSettingsStore.defaultPageFor('table'),
+      orientation: options.orientation || printSettingsStore.defaultOrientationFor('table'),
+    })
+    return blob.text()
+  }, presentHtmlPreview, { title: options.title, summary: 'Impression', toast, errorMessage: readPrintError })
 
   return { printTable }
 }
@@ -149,7 +164,7 @@ export function useTableExport() {
       })
       toast.add({ severity: 'success', summary: 'Export', detail: 'Export généré avec succès.' })
     } catch (error) {
-      toast.add({ severity: 'error', summary: 'Export', detail: await readBlobError(error) })
+      toast.add({ severity: 'error', summary: 'Export', detail: await readPrintError(error) })
     }
   }
 

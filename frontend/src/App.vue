@@ -6,6 +6,7 @@ import Toast from 'primevue/toast'
 import ConfirmDialog from 'primevue/confirmdialog'
 import ConfirmPopup from 'primevue/confirmpopup'
 import AppQuickNavSpeedDial from '@/domains/layout/components/AppQuickNavSpeedDial.vue'
+import PrintPreviewDialog from '@/domains/impression/components/PrintPreviewDialog.vue'
 import AppConnectivityDialog from '@/domains/shared/components/AppConnectivityDialog.vue'
 import PwaUpdateBanner from '@/domains/shared/components/PwaUpdateBanner.vue'
 import { useAppMobileLayout } from '@/domains/layout/composables/useAppMobileLayout'
@@ -53,6 +54,7 @@ function onToastMouseLeave() {}
   />
   <ConfirmDialog />
   <ConfirmPopup />
+  <PrintPreviewDialog />
   <AppConnectivityDialog />
   <PwaUpdateBanner />
   <AppQuickNavSpeedDial v-if="showQuickNav" />

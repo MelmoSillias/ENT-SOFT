@@ -9,6 +9,8 @@ import Menu from 'primevue/menu'
 import Tag from 'primevue/tag'
 import AppTablePanelHeader from '@/domains/shared/components/AppTablePanelHeader.vue'
 import AppTableState from '@/domains/shared/components/AppTableState.vue'
+import { presentHtmlPreview } from '@/domains/impression/printPreview'
+import { readPrintError } from '@/domains/impression/composables/usePrintDocument'
 import { useAppToast } from '@/domains/shared/composables/useAppToast'
 import { usePermissions } from '@/domains/auth/composables/usePermissions'
 import { formatDateFr } from '@/domains/shared/utils/entLabels'
@@ -87,12 +89,6 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-function openBlob(blob) {
-  const url = URL.createObjectURL(blob)
-  window.open(url, '_blank', 'noopener,noreferrer')
-  setTimeout(() => URL.revokeObjectURL(url), 30_000)
-}
-
 async function runExport(item, format, bundle = false) {
   exporting.value = true
   try {
@@ -108,10 +104,16 @@ async function runExport(item, format, bundle = false) {
 async function runPrint(item) {
   exporting.value = true
   try {
-    const blob = await exportProjectReport(item.id, 'html')
-    openBlob(blob)
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Impression', detail: e.response?.data?.error || 'Impression impossible.' })
+    const result = await presentHtmlPreview(async () => {
+      const blob = await exportProjectReport(item.id, 'html')
+      return blob.text()
+    }, {
+      title: item.code || 'Rapport d’activité',
+      errorMessage: (error) => readPrintError(error),
+    })
+    if (result.failed && !result.open) {
+      toast.add({ severity: 'error', summary: 'Impression', detail: result.message })
+    }
   } finally {
     exporting.value = false
   }

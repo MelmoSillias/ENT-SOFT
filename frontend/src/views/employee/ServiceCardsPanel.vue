@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import DataTable from 'primevue/datatable'
@@ -18,6 +18,7 @@ import { listEmployees } from '@/domains/employee/services/employeeService'
 import { listPrestataires } from '@/domains/employee/services/prestataireService'
 import { listRoles } from '@/domains/access/services/roleService'
 import { personDisplayName, personPhotoUrl } from '@/domains/shared/utils/personDisplay'
+import { openPrintPreview } from '@/domains/impression/printPreview'
 import { CARD_TEMPLATES, buildServiceCardsDocument, cardsPerPage, renderServiceCard } from '@/domains/employee/utils/serviceCards'
 import cardCss from '@/domains/employee/utils/serviceCards.css?raw'
 import '@/domains/employee/utils/serviceCards.css'
@@ -27,7 +28,6 @@ const agency = useAgencyBrandStore()
 const people = ref([])
 const selected = ref([])
 const loading = ref(false)
-const printing = ref(false)
 const error = ref('')
 const printError = ref('')
 const search = ref('')
@@ -108,7 +108,7 @@ function excludeMissingPhotos() {
 }
 
 function openPhoto(person) {
-  if (!canEditPhoto(person) || photoBusy.value || printing.value) return
+  if (!canEditPhoto(person) || photoBusy.value) return
   photoTarget.value = person
   previewKey.value = person.key
   photoError.value = ''
@@ -135,65 +135,25 @@ async function savePhoto(file = null) {
   }
 }
 
-let printFrame
-function cleanupPrint() {
-  printFrame?.remove()
-  printFrame = null
-}
-
-async function printCards() {
-  if (loading.value || error.value || !selected.value.length || missingPhotos.value.length || printing.value || photoBusy.value) return
-  printing.value = true
+function printCards() {
+  if (loading.value || error.value || !selected.value.length || missingPhotos.value.length || photoBusy.value) return
   printError.value = ''
-  cleanupPrint()
   try {
     const html = buildServiceCardsDocument(selected.value, options.value, agency.branding, cardCss)
-    printFrame = document.createElement('iframe')
-    printFrame.title = 'Impression des cartes de service'
-    printFrame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;'
-    document.body.appendChild(printFrame)
-    const printWindow = printFrame.contentWindow
-    const printDocument = printWindow.document
-    printDocument.open()
-    printDocument.write(html)
-    printDocument.close()
-    const frame = printFrame
-    await Promise.all(Array.from(printDocument.images, (img) => new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { finish(false) }, 15000)
-      const finish = (ok) => {
-        clearTimeout(timer)
-        img.onload = null
-        img.onerror = null
-        if (ok) resolve()
-        else reject(new Error('Une photo ou le logo ne se charge pas. Vérifiez les images puis réessayez.'))
-      }
-      img.onload = () => finish(img.naturalWidth > 0)
-      img.onerror = () => finish(false)
-      if (img.complete) finish(img.naturalWidth > 0)
-    })))
-    await printDocument.fonts.ready
-    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)))
-    if (printFrame !== frame) return
-    printWindow.addEventListener('afterprint', cleanupPrint, { once: true })
-    printWindow.focus()
-    printWindow.print()
+    openPrintPreview({ html, title: 'Cartes de service' })
   } catch (cause) {
     printError.value = cause.message || 'Impossible de préparer l’impression.'
-    cleanupPrint()
-  } finally {
-    printing.value = false
   }
 }
 
 onMounted(load)
-onBeforeUnmount(cleanupPrint)
 </script>
 
 <template>
   <div class="service-cards-panel">
     <header class="cards-title">
       <div><h2>Cartes de service</h2><p>Préparez les cartes de vos employés et prestataires, à l’unité ou en groupe.</p></div>
-      <Button label="Actualiser" icon="pi pi-refresh" severity="secondary" :loading="loading" :disabled="printing || photoBusy" @click="load" />
+      <Button label="Actualiser" icon="pi pi-refresh" severity="secondary" :loading="loading" :disabled="photoBusy" @click="load" />
     </header>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <div class="cards-layout">
@@ -214,7 +174,7 @@ onBeforeUnmount(cleanupPrint)
             <Column selection-mode="multiple" header-style="width: 3rem" />
             <Column field="displayName" header="Personne"><template #body="{ data }"><strong>{{ data.displayName }}</strong><small class="cards-person-role">{{ data.mention || data.roleLabel }}</small></template></Column>
             <Column header="Type"><template #body="{ data }"><Tag :value="data.kind === 'employee' ? 'Employé' : 'Prestataire'" :severity="data.kind === 'employee' ? 'info' : 'secondary'" /></template></Column>
-            <Column header="Photo"><template #body="{ data }"><div class="cards-photo-actions"><Tag :value="data.photoUrl ? 'Disponible' : 'Manquante'" :severity="data.photoUrl ? 'success' : 'warn'" /><Button v-if="canEditPhoto(data)" :label="data.photoUrl ? 'Changer' : 'Ajouter'" :aria-label="`Photo de ${data.displayName}`" icon="pi pi-camera" text size="small" :disabled="printing || photoBusy || loading" @click.stop="openPhoto(data)" /></div></template></Column>
+            <Column header="Photo"><template #body="{ data }"><div class="cards-photo-actions"><Tag :value="data.photoUrl ? 'Disponible' : 'Manquante'" :severity="data.photoUrl ? 'success' : 'warn'" /><Button v-if="canEditPhoto(data)" :label="data.photoUrl ? 'Changer' : 'Ajouter'" :aria-label="`Photo de ${data.displayName}`" icon="pi pi-camera" text size="small" :disabled="photoBusy || loading" @click.stop="openPhoto(data)" /></div></template></Column>
             <template #empty>Aucune personne ne correspond à votre recherche.</template>
           </DataTable>
         </template>
@@ -258,8 +218,8 @@ onBeforeUnmount(cleanupPrint)
           </Message>
           <Message v-if="printError" severity="error" :closable="false">{{ printError }}</Message>
           <div class="cards-print-summary" aria-live="polite">{{ selected.length }} carte(s) · {{ pageCount }} {{ options.medium === 'pvc' ? 'page(s) PVC' : 'planche(s) A4' }}</div>
-          <Button label="Imprimer la sélection" icon="pi pi-print" :loading="printing" :disabled="loading || photoBusy || !!error || !selected.length || !!missingPhotos.length" class="cards-print-button" @click="printCards" />
-          <p class="cards-help">Dans la fenêtre d’impression : échelle 100 % (taille réelle), sans en-têtes ni pieds de page, avec les arrière-plans. Pour le PVC, configurez le pilote sur CR80 sans marges. Le rendu physique dépend des réglages de l’imprimante. Vous pouvez aussi enregistrer en PDF.</p>
+          <Button label="Imprimer la sélection" icon="pi pi-print" :disabled="loading || photoBusy || !!error || !selected.length || !!missingPhotos.length" class="cards-print-button" @click="printCards" />
+          <p class="cards-help">L’aperçu s’ouvre dans l’application. Dans la fenêtre d’impression : échelle 100 % (taille réelle), sans en-têtes ni pieds de page, avec les arrière-plans. Pour le PVC, configurez le pilote sur CR80 sans marges. Le rendu physique dépend des réglages de l’imprimante. Vous pouvez aussi enregistrer en PDF.</p>
         </template>
       </Card>
     </div>
