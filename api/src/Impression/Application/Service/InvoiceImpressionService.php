@@ -5,9 +5,11 @@ namespace App\Impression\Application\Service;
 use App\Client\Domain\Repository\ClientRepositoryInterface;
 use App\Finance\Application\Service\InvoiceAssembler;
 use App\Finance\Application\Service\InvoiceNumberResolver;
+use App\Finance\Domain\Entity\Invoice;
 use App\Finance\Domain\Enum\InvoiceStatus;
 use App\Finance\Domain\Exception\InvoiceNotFoundException;
 use App\Finance\Domain\Repository\InvoiceRepositoryInterface;
+use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Repository\ProjectRepositoryInterface;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -86,6 +88,7 @@ final class InvoiceImpressionService
         $numberDisplay = $this->numberResolver->resolve($invoice);
         $documentLabel = $this->documentLabel($invoice->getStatus());
         $documentShortLabel = $invoice->getStatus() === InvoiceStatus::INVOICED ? 'Facture' : 'Proforma';
+        $printTitle = $this->printTitle($documentLabel, $numberDisplay, $this->projectDescription($invoice, $project));
 
         $serviceLines = array_values(array_filter([
             $client?->getAddress(),
@@ -98,6 +101,7 @@ final class InvoiceImpressionService
                 $html = $this->twig->render($template, [
             'data' => [
                 'title' => $documentLabel.' '.$numberDisplay,
+                'print_title' => $printTitle,
                 'documentLabel' => $documentLabel,
                 'documentShortLabel' => $documentShortLabel,
                 'invoice' => [
@@ -130,8 +134,7 @@ final class InvoiceImpressionService
             'auto_print' => $format === 'html' && $disposition === 'inline',
         ]);
 
-        $filenamePrefix = $invoice->getStatus() === InvoiceStatus::INVOICED ? 'facture' : 'facture-proforma';
-        $filename = $filenamePrefix.'-'.preg_replace('/[^\w.\-]+/', '-', $numberDisplay);
+        $filename = $printTitle;
 
         return match ($format) {
             'pdf' => $this->support->pdfResponse($html, $filename, $page, $orientation, $disposition, true),
@@ -183,6 +186,30 @@ final class InvoiceImpressionService
     private function documentLabel(InvoiceStatus $status): string
     {
         return $status === InvoiceStatus::INVOICED ? 'Facture' : 'Facture proforma';
+    }
+
+    private function projectDescription(Invoice $invoice, ?Project $project): string
+    {
+        foreach ([$invoice->getProjectLabel(), $project?->getObject(), $project?->getTitle()] as $value) {
+            $text = trim((string) $value);
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        return '';
+    }
+
+    private function printTitle(string $documentLabel, string $number, string $projectDescription): string
+    {
+        $name = trim($documentLabel.' '.$number.($projectDescription !== '' ? ' - '.$projectDescription : ''));
+        $name = preg_replace('/[\\\\\/:*?"<>|]+/u', ' - ', $name) ?? $name;
+        $name = trim(preg_replace('/\s+/u', ' ', $name) ?? $name, " .-");
+        if (mb_strlen($name) > 120) {
+            $name = rtrim(mb_substr($name, 0, 120), " .");
+        }
+
+        return $name !== '' ? $name : 'Facture';
     }
 
     private function formatAmount(float|int|string $value): string
@@ -237,7 +264,7 @@ final class InvoiceImpressionService
             fclose($out);
         }, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'.csv"',
+            'Content-Disposition' => $this->support->contentDisposition($filename, 'csv'),
         ]);
     }
 
@@ -273,7 +300,7 @@ final class InvoiceImpressionService
             $writer->save('php://output');
         }, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'.xlsx"',
+            'Content-Disposition' => $this->support->contentDisposition($filename, 'xlsx'),
         ]);
     }
 
@@ -311,7 +338,7 @@ final class InvoiceImpressionService
             $writer->save('php://output');
         }, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'.docx"',
+            'Content-Disposition' => $this->support->contentDisposition($filename, 'docx'),
         ]);
     }
 }

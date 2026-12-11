@@ -20,6 +20,8 @@ use App\Finance\Domain\Repository\InvoiceLineRepositoryInterface;
 use App\Finance\Domain\Repository\InvoiceRepositoryInterface;
 use App\Impression\Application\Service\ImpressionDocumentSupport;
 use App\Impression\Application\Service\InvoiceImpressionService;
+use App\Project\Domain\Entity\Project;
+use App\Project\Domain\Enum\ProjectStatus;
 use App\Project\Domain\Repository\ProjectRepositoryInterface;
 use App\Referentiel\Domain\Catalog\SettingsCatalog;
 use App\SharedKernel\Application\Event\DomainEventDispatcherInterface;
@@ -39,7 +41,7 @@ final class InvoiceImpressionTest extends TestCase
     private string $lastHtml = '';
     private ImpressionDocumentSupport $support;
 
-    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = [], bool $companySeal = false, ?InvoiceStatus $status = null): InvoiceImpressionService
+    private function service(?string $template = null, bool $vat = true, int $count = 2, bool $long = false, array $paymentTerms = [], bool $companySeal = false, ?InvoiceStatus $status = null, ?string $projectLabel = null, ?Project $project = null): InvoiceImpressionService
     {
         $seal = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
         $values = [
@@ -74,6 +76,12 @@ final class InvoiceImpressionTest extends TestCase
         if ($status !== null) {
             $invoice->setStatus($status);
         }
+        if ($projectLabel !== null) {
+            $invoice->setProjectLabel($projectLabel);
+        }
+        if ($project !== null) {
+            $invoice->setProjectId($project->getId());
+        }
         $this->id = (string) $invoice->getId();
         $invoices = $this->createMock(InvoiceRepositoryInterface::class);
         $invoices->method('findById')->willReturn($invoice);
@@ -98,9 +106,36 @@ final class InvoiceImpressionTest extends TestCase
 
         return new InvoiceImpressionService(
             $invoices, new InvoiceAssembler($lines, $transactions, $resolver), $resolver,
-            $this->createMock(ClientRepositoryInterface::class), $this->createMock(ProjectRepositoryInterface::class),
+            $this->createMock(ClientRepositoryInterface::class), $this->projects($project),
             $this->support, $twig,
         );
+    }
+
+    private function projects(?Project $project): ProjectRepositoryInterface
+    {
+        $projects = $this->createMock(ProjectRepositoryInterface::class);
+        $projects->method('findById')->willReturn($project);
+
+        return $projects;
+    }
+
+    public function testPrintFilenameUsesTypeNumberAndProjectDescription(): void
+    {
+        $project = new Project('P-1', 'Titre court', Uuid::v4(), ProjectStatus::DRAFT, 'Installation du réseau du siège / lot A');
+        $withObject = $this->service(project: $project, status: InvoiceStatus::INVOICED);
+        $html = $withObject->renderInvoice($this->id, 'html', 'a4', 'portrait', 'inline')->getContent();
+        self::assertStringContainsString('<title>Facture TEST-42 - Installation du réseau du siège - lot A</title>', $html);
+
+        $withLabel = $this->service(project: $project, projectLabel: 'Pose fibre : bâtiment B?', status: InvoiceStatus::QUOTE);
+        $labeled = $withLabel->renderInvoice($this->id, 'pdf', 'a4', 'portrait', 'inline');
+        self::assertStringContainsString('<title>Facture proforma TEST-42 - Pose fibre - bâtiment B</title>', $this->lastHtml);
+        $disposition = $labeled->headers->get('Content-Disposition');
+        self::assertStringContainsString('Facture proforma TEST-42 - Pose fibre - b', (string) $disposition);
+        self::assertStringContainsString('.pdf', (string) $disposition);
+
+        $plain = $this->service();
+        $plainHtml = $plain->renderInvoice($this->id, 'html', 'a4', 'portrait', 'inline')->getContent();
+        self::assertStringContainsString('<title>Facture proforma TEST-42</title>', $plainHtml);
     }
 
     public static function models(): iterable

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>{{ data.title|default('Document') }} — {{ profile.shop_name }}</title>
+    <title>{% if data.print_title is defined and data.print_title %}{{ data.print_title }}{% else %}{{ data.title|default('Document') }} — {{ profile.shop_name }}{% endif %}</title>
     <style>
         * { box-sizing: border-box; }
 

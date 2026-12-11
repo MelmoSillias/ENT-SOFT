@@ -7,6 +7,7 @@ use App\Configuration\Application\Service\AgenceLogoUploadService;
 use App\Configuration\Domain\Repository\SettingRepositoryInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ImpressionDocumentSupport
@@ -102,11 +103,9 @@ final class ImpressionDocumentSupport
             });
         }
 
-        $contentDisposition = ($disposition === 'attachment' ? 'attachment' : 'inline').'; filename="'.$filename.'.pdf"';
-
         return new Response($dompdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => $contentDisposition,
+            'Content-Disposition' => $this->contentDisposition($filename, 'pdf', $disposition),
         ]);
     }
 
@@ -114,8 +113,31 @@ final class ImpressionDocumentSupport
     {
         return new Response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
-            'Content-Disposition' => ($disposition === 'attachment' ? 'attachment' : 'inline').'; filename="'.$filename.'.html"',
+            'Content-Disposition' => $this->contentDisposition($filename, 'html', $disposition),
         ]);
+    }
+
+    public function contentDisposition(string $filename, string $extension, string $disposition = 'attachment'): string
+    {
+        $name = $filename.'.'.$extension;
+
+        return HeaderUtils::makeDisposition(
+            $disposition === 'inline' ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT,
+            $name,
+            $this->asciiFilename($name),
+        );
+    }
+
+    private function asciiFilename(string $name): string
+    {
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
+        if (!is_string($ascii) || $ascii === '') {
+            $ascii = $name;
+        }
+        $ascii = preg_replace('/[^A-Za-z0-9._ -]+/', '', $ascii) ?? '';
+        $ascii = trim($ascii, " .-");
+
+        return $ascii !== '' ? $ascii : 'document';
     }
 
     public function setting(string $cle, string $default): string
