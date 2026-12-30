@@ -69,13 +69,27 @@ final class ProjectDocumentImpressionService
         foreach ($lines as $line) {
             $parts = [];
             foreach (['description' => 38, 'observation' => 15] as $field => $width) {
-                $wrapped = [];
-                foreach (preg_split('/\R/u', $line[$field]) ?: [''] as $paragraph) {
-                    foreach (mb_str_split($paragraph ?: ' ', $width) as $fragment) {
-                        $wrapped[] = $fragment;
+                // Limit continuation cells without imposing character-based line breaks.
+                // Explicit newlines still count towards the cell's safe height.
+                $chunks = [];
+                $current = '';
+                $cost = 0;
+                foreach (preg_split('/(?<=\s)/u', $line[$field], -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+                    foreach (mb_str_split($token, $width * 6) as $piece) {
+                        $pieceCost = mb_strlen($piece) + preg_match_all('/\R/u', $piece) * $width;
+                        if ($current !== '' && $cost + $pieceCost > $width * 6) {
+                            $chunks[] = rtrim($current);
+                            $current = '';
+                            $cost = 0;
+                        }
+                        $current .= $piece;
+                        $cost += $pieceCost;
                     }
                 }
-                $parts[$field] = array_map(static fn (array $chunk) => implode("\n", $chunk), array_chunk($wrapped, 6));
+                if ($current !== '' || $chunks === []) {
+                    $chunks[] = rtrim($current);
+                }
+                $parts[$field] = $chunks;
             }
             $count = max(count($parts['description']), count($parts['observation']));
             for ($i = 0; $i < $count; ++$i) {

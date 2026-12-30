@@ -99,6 +99,21 @@ final class ProjectDocumentImpressionTest extends TestCase
         return new ProjectDocumentImpressionService(new ProjectDocumentService($documents, $projects, $clients), $clients, $support, $twig, new ClientLogoUploadService($clients, $this->createMock(ValidatorInterface::class), $kernel));
     }
 
+    public function testPrintLinesLetTheRendererWrapTextWithoutSplittingWords(): void
+    {
+        $reflection = new \ReflectionClass(ProjectDocumentImpressionService::class);
+        $service = $reflection->newInstanceWithoutConstructor();
+        $description = 'Transport de 08 panneaux plus régulateurs pour le site de Kita (KYS 3223 Nioro Centre)';
+        $observation = "Livraison à confirmer\nSur site";
+        $lines = $reflection->getMethod('printLines')->invoke($service, [
+            ['description' => $description, 'quantity' => 1, 'observation' => $observation],
+        ]);
+
+        self::assertCount(1, $lines);
+        self::assertSame($description, $lines[0]['description']);
+        self::assertSame($observation, $lines[0]['observation']);
+    }
+
     public static function templates(): iterable
     {
         yield 'classic' => ['classic'];
